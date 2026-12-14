@@ -383,7 +383,7 @@ const schema = {
                   <input id="email" name="email" type="email" autocomplete="email" required placeholder="teie@ettevote.ee" />
                 </div>
                 <div class="field">
-                  <label for="phone">Telefon</label>
+                  <label for="phone">Telefon (soovitame: vastame kiiremini)</label>
                   <input id="phone" name="phone" autocomplete="tel" placeholder="+372 ..." />
                 </div>
                 <div class="field">
@@ -612,6 +612,9 @@ const schema = {
               topic: "projekt",
               company_name: payload.company,
               request_summary: [
+                // Kontaktiread esimesena, et 600 märgi lõikamine neid ei lõikaks.
+                payload.name && `Nimi: ${payload.name.slice(0, 80)}`,
+                payload.phone && `Telefon: ${payload.phone.slice(0, 30)}`,
                 payload.problem && `Töö: ${payload.problem}`,
                 ...toAmosOutcomes(payload),
               ].filter(Boolean).join(" · ").slice(0, 600),
