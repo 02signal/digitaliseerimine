@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /api/
 
 Sitemap: https://digitaliseerimine.ee/sitemap-index.xml
 

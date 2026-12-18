@@ -33,8 +33,15 @@ Tüüpilised teemad:
 Interaktiivne tööriist:
 - Käsitöö kulu kalkulaator: omanik sisestab, mitu korda nädalas töö kordub, mitu minutit see võtab ja ligikaudse töötunni hinna. Tulemuseks on kuine ajakulu ja ligikaudne kulu eurodes.
 
-Seotud sait:
-- Digiteekaart.ee on eraldi leht EIS digitaliseerimise teekaardi eelhindamiseks.
+Lehed:
+- [Tehisaru kasutamise kord ja tööriistade register](https://digitaliseerimine.ee/tehisaru-kasutamise-kord/): kord kuni 4 lk, 3 andmeklassi, register, tunnine teavitus; kuni 10 tööpäeva; 20-100 töötajaga ettevõttele. Ei ole õigusnõu ega audit.
+- [Toetused](https://digitaliseerimine.ee/toetused/): toetuse võimaluse esmane kontroll.
+- [Vanad protsessid](https://digitaliseerimine.ee/vanad-protsessid/): paberilt ja Excelist edasi; vana tarkvara liidestamine.
+- [KKK](https://digitaliseerimine.ee/faq/)
+
+Seotud saidid:
+- [Digiteekaart.ee](https://digiteekaart.ee/): EIS digitaliseerimise toetuse eelhindamine; [tarkvara liidestamise toetus](https://digiteekaart.ee/rte-tarkvara-liidestus/).
+- [Ettevõtluskeskus: tehisaru koolitused](https://www.ettevotluskeskus.ee/koolitused/otsi/tehisaru/)
 
 Kontakt:
 - Ettevõtluskeskus OÜ

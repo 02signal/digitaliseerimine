@@ -2,19 +2,86 @@
 import Analytics from "../components/Analytics.astro";
 import Footer from "../components/Footer.astro";
 import "../styles/global.css";
+import { ORG_ID, WEBSITE_ID, organizationNode } from "../data/schema";
 
 const emailHref = "mailto:info@02signal.ai?subject=Digitaliseerimine.ee%20-%20tehisaru%20kasutamise%20kord";
 const pageUrl = "https://digitaliseerimine.ee/tehisaru-kasutamise-kord/";
 const pageName = "Tehisaru kasutamise kord ja tööriistade register teie ettevõttele";
+const faq = [
+  {
+    id: "kas-tootaja-tohib-kliendi-andmeid-chatgpt-sse-panna",
+    q: "Kas töötaja tohib kliendi andmeid ChatGPT-sse panna?",
+    a: "Sõltub ettevõtte korrast. Ilma kokkulepitud reegliteta võivad kliendiandmed, lepingud ja isikuandmed sattuda tööriista, mida keegi pole üle vaadanud. Kord määrab kolm andmeklassi (mida tohib tööriista panna ja mida mitte) ja kes uue tööriista üle otsustab."
+  },
+  {
+    id: "mis-on-tehisaru-tooriistade-register",
+    q: "Mis on tehisaru tööriistade register?",
+    a: "Register näitab, millised tööriistad on kasutusel, milleks, milliste andmetega ja kes vastutab."
+  },
+  {
+    id: "kui-kaua-korra-koostamine-aega-votab",
+    q: "Kui kaua tehisaru kasutamise korra koostamine aega võtab?",
+    a: "Meie töö võtab kuni 10 tööpäeva. Kord on kuni 4 lehekülge lihtsas keeles, lisaks tunnine teavitus töötajatele."
+  },
+  {
+    id: "kas-kord-asendab-oigusnou-voi-auditit",
+    q: "Kas kord asendab õigusnõu või turvaauditit?",
+    a: "Ei. See on korralduslik töö, mitte õigusnõu ega audit. Teenus sobib 20-100 töötajaga ettevõttele, kes töötab kliendiandmete või dokumentidega."
+  }
+];
+
+const serviceId = `${pageUrl}#service`;
 const schema = {
   "@context": "https://schema.org",
-  "@type": "WebPage",
-  "@id": `${pageUrl}#webpage`,
-  url: pageUrl,
-  name: pageName,
-  inLanguage: "et",
-  isPartOf: { "@id": "https://digitaliseerimine.ee/#website" },
-  publisher: { "@id": "https://digitaliseerimine.ee/#organization" }
+  "@graph": [
+    organizationNode,
+    {
+      "@type": "WebPage",
+      "@id": `${pageUrl}#webpage`,
+      url: pageUrl,
+      name: pageName,
+      inLanguage: "et",
+      isPartOf: { "@id": WEBSITE_ID },
+      publisher: { "@id": ORG_ID },
+      dateModified: "2026-12-18",
+      breadcrumb: { "@id": `${pageUrl}#breadcrumb` },
+      mainEntity: { "@id": serviceId }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": `${pageUrl}#breadcrumb`,
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Avaleht", item: "https://digitaliseerimine.ee/" },
+        { "@type": "ListItem", position: 2, name: "Tehisaru kasutamise kord", item: pageUrl }
+      ]
+    },
+    {
+      "@type": "Service",
+      "@id": serviceId,
+      name: "Tehisaru kasutamise kord ja tööriistade register",
+      serviceType: "Tehisaru kasutamise kord ja tööriistade register",
+      description:
+        "Lühike kord (kuni 4 lk), kolm andmeklassi, tööriistade register, tunnine teavitus töötajatele ja üheleheline vastus kliendile. Töö võtab kuni 10 tööpäeva.",
+      provider: { "@id": ORG_ID },
+      areaServed: { "@type": "Country", name: "Eesti" },
+      audience: {
+        "@type": "BusinessAudience",
+        audienceType: "20-100 töötajaga ettevõte, kus töötajad kasutavad tehisaru tööriistu"
+      },
+      offers: { "@type": "Offer", price: "1490", priceCurrency: "EUR" },
+      inLanguage: "et",
+      url: pageUrl
+    },
+    {
+      "@type": "FAQPage",
+      "@id": `${pageUrl}#faq`,
+      mainEntity: faq.map((item) => ({
+        "@type": "Question",
+        name: item.q,
+        acceptedAnswer: { "@type": "Answer", text: item.a }
+      }))
+    }
+  ]
 };
 ---
 
@@ -23,10 +90,10 @@ const schema = {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tehisaru kasutamise kord ja tööriistade register | Digitaliseerimine.ee</title>
+    <title>Tehisaru kasutamise kord ettevõttes | 10 tööpäevaga</title>
     <meta
       name="description"
-      content="Tehisaru (tehisintellekti, AI) kasutamise kord ja tööriistade register 20-100 töötajaga ettevõttele. Töötajad teavad, mida tohib, juht teab, mis tööriistad on kasutusel. Kindel hind 1 490 € + käibemaks. Meie töö võtab kuni 10 tööpäeva."
+      content="Tehisaru (tehisintellekti) kasutamise kord ja tööriistade register 20–100 töötajaga ettevõttele. Töötajad teavad reegleid, valmis kuni 10 tööpäevaga."
     />
     <link rel="canonical" href={pageUrl} />
     <meta property="og:title" content={pageName} />
@@ -75,6 +142,10 @@ const schema = {
             <li>tunnine teavitus töötajatele;</li>
             <li>üheleheline vastus kliendile või partnerile, kes küsib, kuidas te tehisaru kasutate.</li>
           </ul>
+          <p>
+            Kui töötajad vajavad põhjalikumat koolitust, on selleks
+            <a href="https://www.ettevotluskeskus.ee/koolitused/ai-alused/veebis/et/?utm_source=digitaliseerimine.ee&utm_medium=ristviide&utm_campaign=tehisaru-kord&utm_content=lause" rel="noopener" data-track-event="cta_click" data-track-label="tehisaru_link_koolitus_tehisaru_alused">tehisaru alused</a>.
+          </p>
 
           <h2>Hind</h2>
           <p><strong>Kord ja register: 1 490 € + käibemaks.</strong> Kindel hind, meie töö kuni 10 tööpäeva.</p>
@@ -106,11 +177,26 @@ const schema = {
             <strong>Ei sobi</strong> sellele, kes otsib tehnilist turvaauditit või õigusnõu.
           </p>
 
+          <h2>Küsimused ja vastused</h2>
+          {faq.map((item) => (
+            <>
+              <h3 id={item.id}>{item.q}</h3>
+              <p>{item.a}</p>
+            </>
+          ))}
+
           <h2>Kes selle teeb</h2>
           <p>
             Töö teeb meie tiim, Ettevõtluskeskus OÜ.
             Kord ja register on korralduslik töö. See ei ole õigusnõu ega audit.
           </p>
+
+          <h2>Seotud teenused</h2>
+          <p>
+            Tehisaru koolitust kogu meeskonnale ja teisi ettevõttele mõeldud teenuseid vaadake
+            <a href="https://www.ettevotluskeskus.ee/ettevottele/?utm_source=digitaliseerimine.ee&utm_medium=ristviide&utm_campaign=sisekoolitus&utm_content=lause" rel="noopener" data-track-event="cta_click" data-track-label="tehisaru_link_ettevottele">Ettevõtluskeskuse ettevõtte teenuste lehelt</a>.
+          </p>
+          <p class="form-note">Seisuga 18.12.2026.</p>
         </div>
       </section>
 

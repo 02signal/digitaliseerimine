@@ -2,34 +2,19 @@
 import Analytics from "../components/Analytics.astro";
 import Footer from "../components/Footer.astro";
 import "../styles/global.css";
+import { ORG_ID, WEBSITE_ID, organizationNode } from "../data/schema";
 
 const emailHref = "mailto:info@02signal.ai?subject=Digitaliseerimine.ee%20-%20esimese%20too%20soovitus";
 const schema = {
   "@context": "https://schema.org",
   "@graph": [
-    {
-      "@type": "Organization",
-      "@id": "https://digitaliseerimine.ee/#organization",
-      name: "Digitaliseerimine.ee",
-      legalName: "Ettevõtluskeskus OÜ",
-      url: "https://digitaliseerimine.ee/",
-      email: "info@02signal.ai",
-      telephone: "+37258180435",
-      contactPoint: {
-        "@type": "ContactPoint",
-        contactType: "customer support",
-        telephone: "+37258180435",
-        email: "info@02signal.ai",
-        areaServed: "EE",
-        availableLanguage: ["et"]
-      }
-    },
+    organizationNode,
     {
       "@type": "WebSite",
-      "@id": "https://digitaliseerimine.ee/#website",
+      "@id": WEBSITE_ID,
       name: "Digitaliseerimine.ee",
       url: "https://digitaliseerimine.ee/",
-      publisher: { "@id": "https://digitaliseerimine.ee/#organization" },
+      publisher: { "@id": ORG_ID },
       inLanguage: "et"
     },
     {
@@ -37,7 +22,7 @@ const schema = {
       "@id": "https://digitaliseerimine.ee/#service",
       name: "Ettevõtte esimese digitaliseerimise töö leidmine",
       serviceType: "Äriprotsessi digitaliseerimine, vana tarkvara korrastamine, Exceli ja paberi asendamine",
-      provider: { "@id": "https://digitaliseerimine.ee/#organization" },
+      provider: { "@id": ORG_ID },
       areaServed: "EE",
       audience: {
         "@type": "Audience",
@@ -85,7 +70,7 @@ const schema = {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Digitaliseerimine.ee | Esimene praktiline samm paberilt ja Excelist edasi</title>
+    <title>Digitaliseerimine.ee | Paberilt ja Excelist edasi</title>
     <meta
       name="description"
       content="Aitame ettevõtte omanikul leida ühe töö, mida tasub esimesena digitaliseerida: paber, Excel, vana tarkvara, käsitsi sisestamine või aeglane info liikumine."
@@ -328,7 +313,12 @@ const schema = {
             <article class="card">
               <span class="stat">900 €</span>
               <h3>Väike praktiline teostus</h3>
-              <p>Piiratud mahus vorm, andmebaas, automaatne teavitus, CRM-i korrastus või lihtne liidestus.</p>
+              <p>
+                Piiratud mahus vorm, andmebaas, automaatne teavitus, CRM-i korrastus või lihtne liidestus.
+                Kui töö on vana ja uue tarkvara ühendamine, vaadake enne
+                <a href="https://digiteekaart.ee/rte-tarkvara-liidestus/?utm_source=digitaliseerimine.ee&utm_medium=ristviide&utm_campaign=liidestus&utm_content=lause" rel="noopener" data-track-event="cta_click" data-track-label="home_link_liidestuse_toetus">tarkvara liidestamise toetuse</a>
+                tingimusi ja kindla hinnaga pakkumist.
+              </p>
               <ul class="check">
                 <li>töömaht enne alustamist kokku lepitud</li>
                 <li>test enne kasutusse andmist</li>
