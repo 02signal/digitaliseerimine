@@ -2,6 +2,33 @@
 import Analytics from "../components/Analytics.astro";
 import Footer from "../components/Footer.astro";
 import "../styles/global.css";
+import { ORG_ID, WEBSITE_ID, organizationNode } from "../data/schema";
+
+const pageUrl = "https://digitaliseerimine.ee/vanad-protsessid/";
+const schema = {
+  "@context": "https://schema.org",
+  "@graph": [
+    organizationNode,
+    {
+      "@type": "WebPage",
+      "@id": `${pageUrl}#webpage`,
+      url: pageUrl,
+      name: "Vanad protsessid korda",
+      inLanguage: "et",
+      isPartOf: { "@id": WEBSITE_ID },
+      publisher: { "@id": ORG_ID },
+      breadcrumb: { "@id": `${pageUrl}#breadcrumb` }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": `${pageUrl}#breadcrumb`,
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Avaleht", item: "https://digitaliseerimine.ee/" },
+        { "@type": "ListItem", position: 2, name: "Vanad protsessid", item: pageUrl }
+      ]
+    }
+  ]
+};
 ---
 
 <!doctype html>
@@ -12,6 +39,7 @@ import "../styles/global.css";
     <title>Vanad protsessid korda | Digitaliseerimine.ee</title>
     <meta name="description" content="Kuidas alustada ettevõtte digitaliseerimist, kui töö käib endiselt paberi, Exceli, e-maili ja vana tarkvara vahel." />
     <link rel="canonical" href="https://digitaliseerimine.ee/vanad-protsessid/" />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />
     <Analytics />
   </head>
   <body>
@@ -62,7 +90,12 @@ import "../styles/global.css";
           <li>tööleht täidetakse telefonis, mitte paberil;</li>
           <li>kliendile saadetakse automaatne kinnitus ja sisemine teavitus;</li>
           <li>Exceli ülevaatest tehakse lihtne juhile arusaadav vaade;</li>
-          <li>vana tarkvara juurde luuakse väike liidestus või eksport.</li>
+          <li>
+            vana tarkvara juurde luuakse väike liidestus või eksport; kui ühendate vana tarkvara uue süsteemiga,
+            vaadake enne
+            <a href="https://digiteekaart.ee/rte-tarkvara-liidestus/?utm_source=digitaliseerimine.ee&utm_medium=ristviide&utm_campaign=liidestus&utm_content=lause" rel="noopener" data-track-event="cta_click" data-track-label="old_processes_link_liidestuse_toetus">tarkvara liidestamise toetuse</a>
+            tingimusi ja kindla hinnaga pakkumist.
+          </li>
         </ul>
 
         <div class="inline-actions">
