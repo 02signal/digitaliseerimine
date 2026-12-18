@@ -1,0 +1,287 @@
+---
+import Analytics from "../components/Analytics.astro";
+import Footer from "../components/Footer.astro";
+import "../styles/global.css";
+
+const emailHref = "mailto:info@02signal.ai?subject=Digitaliseerimine.ee%20-%20tehisaru%20kasutamise%20kord";
+const pageUrl = "https://digitaliseerimine.ee/tehisaru-kasutamise-kord/";
+const pageName = "Tehisaru kasutamise kord ja tööriistade register teie ettevõttele";
+const schema = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "@id": `${pageUrl}#webpage`,
+  url: pageUrl,
+  name: pageName,
+  inLanguage: "et",
+  isPartOf: { "@id": "https://digitaliseerimine.ee/#website" },
+  publisher: { "@id": "https://digitaliseerimine.ee/#organization" }
+};
+---
+
+<!doctype html>
+<html lang="et">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tehisaru kasutamise kord ja tööriistade register | Digitaliseerimine.ee</title>
+    <meta
+      name="description"
+      content="Tehisaru (tehisintellekti, AI) kasutamise kord ja tööriistade register 20-100 töötajaga ettevõttele. Töötajad teavad, mida tohib, juht teab, mis tööriistad on kasutusel. Meie töö võtab kuni 10 tööpäeva."
+    />
+    <link rel="canonical" href={pageUrl} />
+    <meta property="og:title" content={pageName} />
+    <meta property="og:description" content="Töötajad teavad, mida tohib. Juht teab, mis tööriistad on kasutusel. Küsige näidist." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={pageUrl} />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />
+    <Analytics />
+  </head>
+  <body data-leht-kood="tehisaru_kord">
+    <header class="topbar">
+      <nav class="nav" aria-label="Põhinavigeerimine">
+        <a class="brand" href="/">Digitaliseerimine.ee</a>
+        <div class="navlinks">
+          <a href="/">Avaleht</a>
+          <a href="/faq/">FAQ</a>
+          <a href="#vorm">Küsi näidist ja hinda</a>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+      <section class="white small-page">
+        <div class="section-inner article">
+          <span class="kicker">Tehisaru, tehisintellekt, AI</span>
+          <h1>Tehisaru kasutamise kord ja tööriistade register teie ettevõttele</h1>
+          <p class="lead">Töötajad teavad, mida tohib. Juht teab, mis tööriistad on kasutusel. Meie töö võtab kuni 10 tööpäeva.</p>
+          <div class="inline-actions">
+            <a class="btn btn-primary" href="#vorm" data-track-event="cta_click" data-track-label="tehisaru_hero_naidis">Küsi näidist ja hinda</a>
+          </div>
+
+          <h2>Mure</h2>
+          <p>
+            Töötajad kasutavad ChatGPT-d ja teisi tehisintellekti tööriistu juba täna.
+            Kliendiandmed, lepingud ja isikuandmed võivad sattuda tööriista, mida keegi ei ole üle vaadanud.
+            Juht ei tea, mis tööriistad on kasutusel, ja töötajad ei tea, mida nad tohivad.
+          </p>
+
+          <h2>Mida saate</h2>
+          <ul class="check">
+            <li>
+              lühike kord, kuni 4 lehekülge lihtsas keeles: lubatud tööriistad, kolm andmeklassi
+              (mida tohib tööriista panna ja mida mitte) ja kes otsustab uue tööriista üle;
+            </li>
+            <li>tööriistade register: mis on kasutusel, milleks, milliste andmetega ja kes vastutab;</li>
+            <li>tunnine teavitus töötajatele;</li>
+            <li>üheleheline vastus kliendile või partnerile, kes küsib, kuidas te tehisaru kasutate.</li>
+          </ul>
+
+          <h2>Mida ütleb EL tehisaru määrus</h2>
+          <p>
+            EL tehisaru määruse (määrus (EL) 2024/1689) artikkel 4 kohustab alates 02.02.2025 tehisaru kasutavat
+            ettevõtet võtma meetmeid, et töötajatel oleks piisav tehisaru kirjaoskus.
+            Määrus ei ütle, millisel kujul seda tehakse.
+            Kord ja register on praktiline viis näidata, et ettevõte on reeglid kokku leppinud.
+            Ametlik tekst:
+            <a href="https://eur-lex.europa.eu/eli/reg/2024/1689/oj" rel="noopener" data-track-event="cta_click" data-track-label="tehisaru_link_eurlex">EUR-Lex, määrus (EL) 2024/1689</a>.
+          </p>
+
+          <h2>Kellele see sobib</h2>
+          <p>
+            <strong>Sobib</strong> 20-100 töötajaga ettevõttele, kus töötatakse kliendiandmete või dokumentidega
+            ja töötajad kasutavad tehisaru tööriistu.
+            <strong>Ei sobi</strong> sellele, kes otsib tehnilist turvaauditit või õigusnõu.
+          </p>
+
+          <h2>Kes selle teeb</h2>
+          <p>
+            Töö teeb meie tiim, Ettevõtluskeskus OÜ.
+            Kord ja register on korralduslik töö. See ei ole õigusnõu ega audit.
+          </p>
+        </div>
+      </section>
+
+      <section id="vorm" class="lead-section">
+        <div class="section-inner lead-grid">
+          <div>
+            <span class="kicker">Näidis ja hind</span>
+            <h2>Küsi näidist ja hinda</h2>
+            <p>Täitmine võtab umbes 2 minutit. Vastame 2 tööpäeva jooksul.</p>
+            <ul class="check">
+              <li>näidis näitab, milline kord ja register välja näevad</li>
+              <li>päring ei kohusta teid millekski</li>
+            </ul>
+          </div>
+
+          <div class="lead-card">
+            <form id="lead-form" data-site-lead-form data-form-name="digitaliseerimine_tehisaru_kord" data-source-site="digitaliseerimine.ee">
+              <input type="text" name="website" autocomplete="off" tabindex="-1" style="position:absolute;left:-9999px" aria-hidden="true" />
+              <div class="form-grid">
+                <div class="field">
+                  <label for="company">Ettevõtte nimi *</label>
+                  <input id="company" name="company" autocomplete="organization" required />
+                </div>
+                <div class="field">
+                  <label for="employees">Töötajate arv *</label>
+                  <select id="employees" name="employees" required>
+                    <option value="">Valige</option>
+                    <option>alla 20</option>
+                    <option>20-49</option>
+                    <option>50-100</option>
+                    <option>üle 100</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="role">Roll ettevõttes *</label>
+                  <select id="role" name="role" required>
+                    <option value="">Valige</option>
+                    <option>Juhatuse liige</option>
+                    <option>Omanik</option>
+                    <option>IT-juht</option>
+                    <option>Personalijuht</option>
+                    <option>Muu</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="email">E-post *</label>
+                  <input id="email" name="email" type="email" autocomplete="email" required placeholder="teie@ettevote.ee" />
+                </div>
+                <div class="field full">
+                  <label for="tools">Millised tehisaru tööriistad on juba kasutusel?</label>
+                  <input id="tools" name="tools" maxlength="120" placeholder="Näiteks: ChatGPT, Copilot" />
+                </div>
+                <div class="field full">
+                  <label for="phone">Telefon</label>
+                  <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="30" />
+                </div>
+              </div>
+              <label class="consent">
+                <input type="checkbox" name="consent" required />
+                <span>Nõustun, et Ettevõtluskeskus OÜ kasutab neid andmeid minu päringule vastamiseks.</span>
+              </label>
+              <button class="btn btn-primary" type="submit">Saada päring</button>
+              <p class="form-note">
+                Kontaktandmeid ei müüda ega anta kolmandatele osapooltele.
+                Vaata ka <a href="/privaatsus/">privaatsust</a>.
+              </p>
+              <p class="status-text" id="form-status" aria-live="polite"></p>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <Footer label="tehisaru kasutamise kord" />
+
+    <script is:inline define:vars={{ emailHref }}>
+      const form = document.querySelector("#lead-form");
+      // Page load time, sent to the server as a timing trap (see api/subscribe.js).
+      const formLoadedAt = Date.now();
+      const statusEl = document.querySelector("#form-status");
+      const FORM_NAME = form?.getAttribute("data-form-name") || "digitaliseerimine_tehisaru_kord";
+      const PAGE_TAG = "tehisaru-kasutamise-kord";
+
+      const track = (eventName, params = {}) => {
+        if (typeof window.digitaliseerimineTrack === "function") {
+          window.digitaliseerimineTrack(eventName, { form_name: FORM_NAME, ...params });
+        }
+      };
+
+      // utm_campaign goes into the request text only as a short, plain token
+      // (no personal data; letters, digits, dash, underscore, dot).
+      const campaignTag = () => {
+        const attribution = typeof window.digitaliseerimineGetAttribution === "function" ? window.digitaliseerimineGetAttribution() : {};
+        return String(attribution.utm_campaign || "").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 60);
+      };
+
+      const buildSummary = (data) => {
+        const tail = [`Leht: ${PAGE_TAG}`, campaignTag() && `Kampaania: ${campaignTag()}`]
+          .filter(Boolean)
+          .join(" · ");
+        const head = [
+          "Tehisaru kord ja register",
+          data.phone && `Telefon: ${data.phone.slice(0, 30)}`,
+          `Töötajaid: ${data.employees}`,
+          `Roll: ${data.role}`,
+          data.tools && `Tööriistad: ${data.tools.slice(0, 120)}`
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        // The tail is short and must survive the 600-character cap.
+        return `${head.slice(0, 600 - tail.length - 3)} · ${tail}`;
+      };
+
+      const mailFallback = (data) => {
+        const body = encodeURIComponent(
+          [
+            "Digitaliseerimine.ee tehisaru kasutamise kord ja register",
+            "",
+            `Ettevõte: ${data.company}`,
+            `Töötajaid: ${data.employees}`,
+            `Roll: ${data.role}`,
+            `E-post: ${data.email}`,
+            `Telefon: ${data.phone || "-"}`,
+            `Tööriistad: ${data.tools || "-"}`,
+            `Leht: ${PAGE_TAG}`
+          ].join("\n")
+        );
+        window.location.href = `${emailHref}&body=${body}`;
+      };
+
+      form?.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const formData = new FormData(form);
+        if (formData.get("website")) return;
+        // Server drops anything sent < 3 s or > 24 h after load.
+        if (Date.now() - formLoadedAt > 20 * 60 * 60 * 1000) {
+          statusEl.textContent = "Leht on kaua lahti olnud. Palun laadige leht uuesti ja saatke päring uuesti.";
+          return;
+        }
+
+        const get = (key) => String(formData.get(key) || "").trim();
+        const data = {
+          company: get("company"),
+          employees: get("employees"),
+          role: get("role"),
+          email: get("email"),
+          tools: get("tools"),
+          phone: get("phone")
+        };
+
+        track("lead_form_submit_attempt", { company_size: data.employees });
+        statusEl.textContent = "Saadan...";
+
+        try {
+          const response = await fetch("/api/subscribe", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              kind: "b2b_inquiry",
+              email: data.email,
+              topic: "projekt",
+              company_name: data.company,
+              request_summary: buildSummary(data),
+              source_site: "funnel_digitaliseerimine",
+              website: String(formData.get("website") || ""),
+              form_ts: formLoadedAt
+            })
+          });
+          const responseBody = await response.json().catch(() => null);
+          if (response.status === 429) {
+            statusEl.textContent = "Korraga tuli liiga palju päringuid. Palun proovi mõne minuti pärast uuesti.";
+            return;
+          }
+          if (!response.ok || !responseBody?.ok) throw new Error(`capture failed: ${response.status}`);
+
+          track("lead_form_submit", { submit_mode: "amos", company_size: data.employees });
+          form.reset();
+          statusEl.textContent = "Aitäh. Päring on käes. Vastame 2 tööpäeva jooksul.";
+        } catch {
+          // No lead_form_submit here: mailto is only a fallback, not a confirmed submission.
+          statusEl.textContent = "Automaatne saatmine ei õnnestunud. Avan e-maili varuvariandi.";
+          mailFallback(data);
+        }
+      });
+    </script>
+  </body>
+</html>
