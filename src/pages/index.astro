@@ -571,10 +571,20 @@ const schema = {
         payload.support ? `Toetuse kontroll: ${payload.support}` : null
       ].filter(Boolean);
 
+      // Page load time, sent to the server as a timing trap (see api/subscribe.js).
+      const formLoadedAt = Date.now();
+
       form?.addEventListener("submit", async (event) => {
         event.preventDefault();
         const formData = new FormData(form);
-        if (formData.get("website")) return;
+        const honeypot = String(formData.get("website") || "");
+        // Server drops anything sent < 3 s or > 24 h after load. No client-side wait on purpose:
+        // a person cannot fill the required fields within 3 s of page load, and waiting here would
+        // let a scripted browser pass the timing trap. A form left open for days asks for a reload.
+        if (Date.now() - formLoadedAt > 20 * 60 * 60 * 1000) {
+          statusEl.textContent = "Leht on kaua lahti olnud. Palun laadige leht uuesti ja saatke päring uuesti.";
+          return;
+        }
 
         const payload = {
           source_site: "digitaliseerimine.ee",
@@ -618,7 +628,9 @@ const schema = {
                 payload.problem && `Töö: ${payload.problem}`,
                 ...toAmosOutcomes(payload),
               ].filter(Boolean).join(" · ").slice(0, 600),
-              source_site: "funnel_digitaliseerimine"
+              source_site: "funnel_digitaliseerimine",
+              website: honeypot,
+              form_ts: formLoadedAt
             })
           });
           const responseBody = await response.json().catch(() => null);
