@@ -2,7 +2,7 @@
 import Analytics from "../components/Analytics.astro";
 import Footer from "../components/Footer.astro";
 import "../styles/global.css";
-import { ORG_ID, WEBSITE_ID, organizationNode } from "../data/schema";
+import { ORG_ID, WEBSITE_ID, organizationNode, siteContactChannel } from "../data/schema";
 
 const emailHref = "mailto:info@02signal.ai?subject=Digitaliseerimine.ee%20-%20tehisaru%20kasutamise%20kord";
 const pageUrl = "https://digitaliseerimine.ee/tehisaru-kasutamise-kord/";
@@ -58,6 +58,7 @@ const schema = {
     {
       "@type": "Service",
       "@id": serviceId,
+      availableChannel: siteContactChannel,
       name: "Tehisaru kasutamise kord ja tööriistade register",
       serviceType: "Tehisaru kasutamise kord ja tööriistade register",
       description:
@@ -68,7 +69,7 @@ const schema = {
         "@type": "BusinessAudience",
         audienceType: "20-100 töötajaga ettevõte, kus töötajad kasutavad tehisaru tööriistu"
       },
-      offers: { "@type": "Offer", price: "1490", priceCurrency: "EUR" },
+      offers: { "@type": "Offer", price: "1490", priceCurrency: "EUR", priceSpecification: { "@type": "UnitPriceSpecification", price: "1490", priceCurrency: "EUR", valueAddedTaxIncluded: false } },
       inLanguage: "et",
       url: pageUrl
     },

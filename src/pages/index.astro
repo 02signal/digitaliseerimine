@@ -2,7 +2,7 @@
 import Analytics from "../components/Analytics.astro";
 import Footer from "../components/Footer.astro";
 import "../styles/global.css";
-import { ORG_ID, WEBSITE_ID, organizationNode } from "../data/schema";
+import { ORG_ID, WEBSITE_ID, organizationNode, siteContactChannel } from "../data/schema";
 
 const emailHref = "mailto:info@02signal.ai?subject=Digitaliseerimine.ee%20-%20esimese%20too%20soovitus";
 const schema = {
@@ -20,6 +20,7 @@ const schema = {
     {
       "@type": "Service",
       "@id": "https://digitaliseerimine.ee/#service",
+      availableChannel: siteContactChannel,
       name: "Ettevõtte esimese digitaliseerimise töö leidmine",
       serviceType: "Äriprotsessi digitaliseerimine, vana tarkvara korrastamine, Exceli ja paberi asendamine",
       provider: { "@id": ORG_ID },
@@ -39,7 +40,8 @@ const schema = {
           "@type": "Offer",
           name: "Tehisaru kasutamise kord ja tööriistade register",
           price: "1490",
-          priceCurrency: "EUR"
+          priceCurrency: "EUR",
+          priceSpecification: { "@type": "UnitPriceSpecification", price: "1490", priceCurrency: "EUR", valueAddedTaxIncluded: false }
         },
         {
           "@type": "Offer",
