@@ -19,7 +19,7 @@ Teenused:
 - esmane omaniku vastus: 0 eurot;
 - väike digitaliseerimise plaan: alates 390 eurot + KM;
 - väike praktiline teostus: alates 900 eurot + KM;
-- tehisaru kasutamise kord ja tööriistade register: 1 490 eurot + KM (kindel hind, töö kuni 10 tööpäeva); koos koolitusega meeskonnale 2 900 eurot + KM; asutajakliendi hind 990 eurot + KM esimesele kuuele kliendile kuni 31.03.2027. Töö on valmis, kui klient on tulemuse vastu võtnud; 14 päeva jooksul parandame tasuta, mis ei vasta kokkulepitule.
+- tehisaru kasutamise kord ja tööriistade register: koos kahe koolitusega meeskonnale 2 900 eurot + KM (kindel hind; kord ja register valmivad kuni 10 tööpäevaga). Töö on valmis, kui klient on tulemuse vastu võtnud; 14 päeva jooksul parandame tasuta, mis ei vasta kokkulepitule.
 
 Tüüpilised teemad:
 - paberilt ja Excelist edasi;
