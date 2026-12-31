@@ -330,14 +330,21 @@ const schema = {
 
       // utm_campaign goes into the request text only as a short, plain token
       // (no personal data; letters, digits, dash, underscore, dot).
-      const campaignTag = () => {
-        let attribution;
-        try { attribution = window.digitaliseerimineGetAttribution?.() || {}; } catch { return ""; }
-        return String(attribution.utm_campaign || "").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 60);
-      };
+      const campaignTags = (() => {
+        try { return window.digitaliseerimineGetAttribution?.() || {}; } catch { return {}; }
+      })();
+      const campaign = String(campaignTags.utm_campaign || "").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 60);
+
+      // Two sites share a campaign. Name only the exact link, never infer an earlier visit.
+      const referral = (() => {
+        if (campaignTags.utm_campaign !== "tehisaru-kord" || campaignTags.utm_medium !== "ristviide"
+          || new URLSearchParams(window.location.search).size !== 3) return "";
+        if (campaignTags.utm_source === "02ai.ee") return "Ristviide: 02ai.ee";
+        if (campaignTags.utm_source === "tehisarukoolitus.ee") return "Ristviide: tehisarukoolitus.ee";
+        return "";
+      })();
 
       const buildSummary = (data) => {
-        const campaign = campaignTag();
         return [
           "Tehisaru kord ja register",
           data.phone && `Telefon: ${data.phone}`,
@@ -345,6 +352,7 @@ const schema = {
           `Roll: ${data.role}`,
           data.tools && `Tööriistad: ${data.tools}`,
           `Leht: ${PAGE_TAG}`,
+          referral,
           campaign && `Kampaania: ${campaign}`
         ].filter(Boolean).join(" · ");
       };
@@ -360,7 +368,8 @@ const schema = {
             `E-post: ${data.email}`,
             `Telefon: ${data.phone || "-"}`,
             `Tööriistad: ${data.tools || "-"}`,
-            `Leht: ${PAGE_TAG}`
+            `Leht: ${PAGE_TAG}`,
+            ...(referral ? [referral] : [])
           ].join("\n")
         );
         window.location.href = `${emailHref}&body=${body}`;

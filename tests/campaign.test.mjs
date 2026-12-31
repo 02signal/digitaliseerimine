@@ -69,10 +69,17 @@ function visit(path, accesses = [], referrer = '') {
       assert.equal(target.href, href);
       return events.at(-1).params;
     },
-    async submit() {
+    async submit({ fallback = false, tools = '' } = {}) {
+      fields.tools = tools;
+      if (fallback) ctx.fetch = async () => { throw new Error('offline'); };
       runInNewContext(scripts.find(s => s.includes('const campaignTag')), ctx);
       now += 5000; // the campaign tests use a fully filled form
       await handlers.submit({preventDefault() {}});
+      if (fallback) {
+        assert.equal(window.location.protocol, 'mailto:');
+        assert.ok(!events.some(e => e.eventName === 'lead_form_submit'));
+        return window.location.searchParams.get('body');
+      }
       assert.equal(request.kind, 'b2b_inquiry');
       assert.equal(events.at(-1).eventName, 'lead_form_submit');
       return request.request_summary;
@@ -182,4 +189,45 @@ test('storage blocked: this document still reports a valid campaign and accepts 
   assert.match(await entry.submit(), /Kampaania: x{60}$/);
   assert.equal(entry.events.at(-1).params.utm_campaign, 'x'.repeat(60));
   assert.deepEqual(accesses, []);
+});
+
+test('the two shared links keep a distinct fixed referral beside the same campaign', async () => {
+  for (const host of ['02ai.ee', 'tehisarukoolitus.ee']) {
+    const accesses = [];
+    const entry = visit(offer + '?utm_medium=ristviide&utm_campaign=tehisaru-kord&utm_source=' + host + '#vorm', accesses);
+    const tools = 'õ'.repeat(116) + 'LÕPP';
+    const summary = await entry.submit({ tools });
+    assert.ok(summary.includes('Tööriistad: ' + tools + ' · Leht: tehisaru-kasutamise-kord'));
+    assert.ok(summary.endsWith(' · Ristviide: ' + host + ' · Kampaania: tehisaru-kord'));
+    assert.equal(entry.events.at(-1).params.utm_source, host);
+    assert.deepEqual(accesses, []);
+  }
+});
+
+test('missing, unrelated, duplicate or additional tags never imply a known referral', async () => {
+  const valid = 'utm_source=02ai.ee&utm_medium=ristviide&utm_campaign=tehisaru-kord';
+  for (const tags of [
+    '', 'utm_campaign=tehisaru-kord', valid.slice(valid.indexOf('&') + 1),
+    valid.replace('&utm_medium=ristviide', ''), valid.replace('&utm_campaign=tehisaru-kord', ''),
+    valid.replace('02ai.ee', 'unknown.example'), valid.replace('ristviide', 'cpc'),
+    valid.replace('tehisaru-kord', 'tegevjuht-kord'),
+    ...valid.split('&').map(tag => valid + '&' + tag),
+    valid + '&utm_source=tehisarukoolitus.ee', valid + '&utm_content=unknown',
+    valid + '&utm_term=unknown', valid + '&fbclid=discard'
+  ]) {
+    const page = visit(offer + '?' + tags, [], 'https://02ai.ee/teenused/');
+    const summary = await page.submit();
+    assert.doesNotMatch(summary, /Ristviide:|unknown|discard/, tags);
+    if (tags.includes('tegevjuht-kord')) assert.match(summary, /Kampaania: tegevjuht-kord$/);
+  }
+});
+
+test('the offline email draft retains a known link and the inquiry but never copies an unknown source', async () => {
+  for (const host of ['02ai.ee', 'tehisarukoolitus.ee', 'unknown.example']) {
+    const page = visit(offer + '?utm_medium=ristviide&utm_campaign=tehisaru-kord&utm_source=' + host);
+    const draft = await page.submit({ fallback: true, tools: 'Proov' });
+    assert.match(draft, /Tööriistad: Proov/);
+    if (host === 'unknown.example') assert.doesNotMatch(draft, /Ristviide:|unknown.example/);
+    else assert.ok(draft.endsWith('Ristviide: ' + host));
+  }
 });
