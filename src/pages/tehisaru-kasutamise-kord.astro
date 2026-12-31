@@ -22,7 +22,7 @@ const faq = [
   {
     id: "kui-kaua-korra-koostamine-aega-votab",
     q: "Kui kaua tehisaru kasutamise korra koostamine aega võtab?",
-    a: "Meie töö võtab kuni 10 tööpäeva. Kord on kuni 4 lehekülge lihtsas keeles, lisaks tunnine teavitus töötajatele."
+    a: "Kord ja register valmivad kuni 10 tööpäevaga. Korra pikkus on kuni 4 lehekülge. Hind sisaldab ka tunnist teavitust ja kaht koolitust meeskonnale."
   },
   {
     id: "kas-kord-asendab-oigusnou-voi-auditit",
@@ -44,7 +44,7 @@ const schema = {
       inLanguage: "et",
       isPartOf: { "@id": WEBSITE_ID },
       publisher: { "@id": ORG_ID },
-      dateModified: "2026-12-18",
+      dateModified: "2026-12-31",
       breadcrumb: { "@id": `${pageUrl}#breadcrumb` },
       mainEntity: { "@id": serviceId }
     },
@@ -63,7 +63,7 @@ const schema = {
       name: "Tehisaru kasutamise kord ja tööriistade register",
       serviceType: "Tehisaru kasutamise kord ja tööriistade register",
       description:
-        "Lühike kord (kuni 4 lk), kolm andmeklassi, tööriistade register, tunnine teavitus töötajatele ja üheleheline vastus kliendile. Töö võtab kuni 10 tööpäeva.",
+        "Lühike kord (kuni 4 lk), kolm andmeklassi, tööriistade register, tunnine teavitus töötajatele, kaks koolitust meeskonnale ja üheleheline vastus kliendile. Kord ja register valmivad kuni 10 tööpäevaga.",
       provider: { "@id": ORG_ID },
       areaServed: { "@type": "Country", name: "Eesti" },
       audience: {
@@ -99,7 +99,7 @@ const schema = {
     />
     <link rel="canonical" href={pageUrl} />
     <meta property="og:title" content={pageName} />
-    <meta property="og:description" content="Töötajad teavad, mida tohib. Juht teab, mis tööriistad on kasutusel. Küsige näidist." />
+    <meta property="og:description" content="Kas kliendikirja võib tehisarusse kopeerida? Vaadake näidet. Kord, register ja kaks koolitust maksavad 2 900 € + käibemaks." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={pageUrl} />
     <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />
@@ -122,17 +122,18 @@ const schema = {
         <div class="section-inner article">
           <span class="kicker">Tehisaru, tehisintellekt, AI</span>
           <h1>Tehisaru kasutamise kord ja tööriistade register teie ettevõttele</h1>
-          <p class="lead">Töötajad teavad, mida tohib. Juht teab, mis tööriistad on kasutusel. Meie töö võtab kuni 10 tööpäeva.</p>
+          <p class="lead">Kord ja register valmivad kuni 10 tööpäevaga. Hind koos kahe koolitusega on 2 900 € + käibemaks.</p>
           <div class="inline-actions">
             <a class="btn btn-primary" href="#vorm" data-track-event="cta_click" data-track-label="tehisaru_hero_naidis">Küsi näidist ja pakkumist</a>
           </div>
 
-          <h2>Mure</h2>
-          <p>
-            Töötajad kasutavad ChatGPT-d ja teisi tehisintellekti tööriistu juba täna.
-            Kliendiandmed, lepingud ja isikuandmed võivad sattuda tööriista, mida keegi ei ole üle vaadanud.
-            Juht ei tea, mis tööriistad on kasutusel, ja töötajad ei tea, mida nad tohivad.
-          </p>
+          <h2 id="naide">Kas töötaja võib kliendikirja tehisarusse kopeerida?</h2>
+          <p>Väljamõeldud näide. Klient küsib, kas ta saab kauba päev varem ja kas tema soodustus kehtib.</p>
+          <ol>
+            <li><strong>Kiri jääb kliendisüsteemi.</strong> Ainult nime kustutamisest ei piisa. Kirjas on ka tellimuse number ja kokkulepitud soodustus.</li>
+            <li><strong>Lubatud tekstiabiline saab üldise ülesande.</strong> „Kirjuta lühike vastus. Ütle, et kontrollime hinda ja tarneaega. Ära luba muudatust ega kinnita soodustust.“</li>
+            <li><strong>Teenindaja kontrollib tellimust ja lepingut.</strong> Ta täiendab vastust kliendisüsteemis ja saadab kirja ise.</li>
+          </ol>
 
           <h2>Mida saate</h2>
           <ul class="check">
@@ -141,16 +142,16 @@ const schema = {
               (mida tohib tööriista panna ja mida mitte) ja kes otsustab uue tööriista üle;
             </li>
             <li>tööriistade register: mis on kasutusel, milleks, milliste andmetega ja kes vastutab;</li>
-            <li>tunnine teavitus töötajatele;</li>
+            <li>tunnine teavitus töötajatele ja kaks koolitust meeskonnale teie tööolukordade põhjal</li>
             <li>üheleheline vastus kliendile või partnerile, kes küsib, kuidas te tehisaru kasutate.</li>
           </ul>
           <p>
-            Kui töötajad vajavad põhjalikumat koolitust, on selleks
+            Kui vajate ainult algajate koolitust, vaadake kursust
             <a href="https://www.ettevotluskeskus.ee/koolitused/ai-alused/veebis/et/?utm_source=digitaliseerimine.ee&amp;utm_medium=ristviide&amp;utm_campaign=tehisaru-kord&amp;utm_content=lause" rel="noopener" data-track-event="partner_site_click" data-track-label="tehisaru_link_koolitus_tehisaru_alused">tehisaru alused</a>.
           </p>
 
           <h2>Hind</h2>
-          <p><strong>Kord, register ja kaks koolitust meeskonnale: 2 900 € + käibemaks.</strong> Kindel hind; kord ja register valmivad kuni 10 tööpäevaga.</p>
+          <p><strong>Kord, register ja kaks koolitust meeskonnale maksavad 2 900 € + käibemaks.</strong> See on ühekordne tasu.</p>
           <p>Töö on valmis, kui olete tulemuse vastu võtnud. 14 päeva jooksul parandame tasuta, mis ei vasta kokkulepitule.</p>
 
           <h2>Mida ütleb EL tehisaru määrus</h2>

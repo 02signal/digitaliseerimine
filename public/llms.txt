@@ -34,7 +34,7 @@ Interaktiivne tööriist:
 - Käsitöö kulu kalkulaator: omanik sisestab, mitu korda nädalas töö kordub, mitu minutit see võtab ja ligikaudse töötunni hinna. Tulemuseks on kuine ajakulu ja ligikaudne kulu eurodes.
 
 Lehed:
-- [Tehisaru kasutamise kord ja tööriistade register](https://digitaliseerimine.ee/tehisaru-kasutamise-kord/): kord kuni 4 lk, 3 andmeklassi, register, tunnine teavitus; kuni 10 tööpäeva; 20-100 töötajaga ettevõttele. Ei ole õigusnõu ega audit.
+- [Tehisaru kasutamise kord ja tööriistade register](https://digitaliseerimine.ee/tehisaru-kasutamise-kord/): Kord kuni 4 lk, 3 andmeklassi, register, tunnine teavitus, kaks koolitust meeskonnale ja üheleheline vastus kliendile. Kord ja register valmivad kuni 10 tööpäevaga. Lehel on kliendikirja näide. Sobib 20–100 töötajaga ettevõttele. Ei ole õigusnõu ega audit.
 - [Toetused](https://digitaliseerimine.ee/toetused/): toetuse võimaluse esmane kontroll.
 - [Vanad protsessid](https://digitaliseerimine.ee/vanad-protsessid/): paberilt ja Excelist edasi; vana tarkvara liidestamine.
 - [KKK](https://digitaliseerimine.ee/faq/)
