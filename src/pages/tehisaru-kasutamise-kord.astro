@@ -1,4 +1,5 @@
 ---
+import SeoMeta from "../components/SeoMeta.astro";
 import { MIN_FILL_MS, MAX_FILL_MS } from "../../api/subscribe.js";
 import Analytics from "../components/Analytics.astro";
 import Turnstile from "../components/Turnstile.astro";
@@ -98,11 +99,7 @@ const schema = {
       name="description"
       content="Tehisaru (tehisintellekti) kasutamise kord ja tööriistade register 20–100 töötajaga ettevõttele. Töötajad teavad reegleid, valmis kuni 10 tööpäevaga."
     />
-    <link rel="canonical" href={pageUrl} />
-    <meta property="og:title" content={pageName} />
-    <meta property="og:description" content="Kas kliendikirja võib tehisarusse kopeerida? Vaadake näidet. Kord, register ja kaks koolitust maksavad 2 900 € + käibemaks." />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content={pageUrl} />
+    <SeoMeta url={pageUrl} />
     <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />
     <Analytics />
     <style is:global>
