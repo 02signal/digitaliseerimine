@@ -4,10 +4,20 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
+// Count even attempted accesses inside try/catch, including globalThis and window aliases.
+function forbidStorage(window, sandbox, accesses) {
+  for (const scope of [window, sandbox]) {
+    for (const key of ['sessionStorage', 'localStorage']) {
+      const fail = () => { accesses.push(key); throw new Error('Storage access: ' + key); };
+      Object.defineProperty(scope, key, {get: fail, set: fail});
+    }
+  }
+}
+
 const offer = '/tehisaru-kasutamise-kord/';
 const source = '/?utm_source=linkedin&utm_medium=paid_social&utm_campaign=first&utm_content=c&li_fat_id=discard';
 const home = 'https://digitaliseerimine.ee/';
-function visit(path, store = new Map(), referrer = '') {
+function visit(path, accesses = [], referrer = '') {
   const location = new URL(path, home);
   const html = readFileSync(new URL('../dist' + location.pathname + 'index.html', import.meta.url), 'utf8');
   const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)].map(match => match[1]);
@@ -37,7 +47,6 @@ function visit(path, store = new Map(), referrer = '') {
       addEventListener(type, fn) { handlers[type] = fn; },
       querySelector: q => q === '#lead-form' ? form : q === '#form-status' ? status : null
     },
-    sessionStorage: {getItem: key => store.get(key), setItem: (key, value) => store.set(key, value)},
     FormData: class { get(key) { return fields[key] ?? null; } },
     fetch: async (url, init) => {
       assert.equal(url, '/api/subscribe');
@@ -45,13 +54,17 @@ function visit(path, store = new Map(), referrer = '') {
       return {ok: true, status: 200, json: async () => ({ok: true})};
     }
   };
+  forbidStorage(window, ctx, accesses);
   runInNewContext(scripts.find(s => s.includes('window.digitaliseerimineGetAttribution =')), ctx);
   return {
     html, window, events,
     click(label) {
       const tag = [...html.matchAll(/<a\b[^>]+>/g)].find(([t]) => t.includes('data-track-label="' + label + '"'));
       assert.ok(tag, label);
-      handlers.click({target: new Anchor(tag[0])});
+      const target = new Anchor(tag[0]);
+      const href = target.href;
+      handlers.click({target});
+      assert.equal(target.href, href);
       return events.at(-1).params;
     },
     async submit() {
@@ -64,16 +77,40 @@ function visit(path, store = new Map(), referrer = '') {
   };
 }
 
-test('the internal home-to-offer step keeps the campaign and CTA in the inquiry', async () => {
-  const store = new Map();
-  visit(source, store).click('home_tehisaru_kord');
-  const entry = visit(offer, store, home);
-  assert.match(await entry.submit(), /Kampaania: first$/);
+test('a home-page ad is counted on that page only, without tagging the link to the offer', async () => {
+  const accesses = [];
+  const first = visit(source, accesses);
+  const click = first.click('home_tehisaru_kord');
+  assert.match(first.html, /href="\/tehisaru-kasutamise-kord\/"[^>]+data-track-label="home_tehisaru_kord"/);
+  assert.equal(click.utm_campaign, 'first');
+  assert.equal(click.utm_content, 'c');
+  assert.equal(click.click_id_type, 'li_fat_id');
+  assert.equal(click.last_cta_label, 'home_tehisaru_kord');
+  assert.equal(click.landing_path, '/');
+  const entry = visit(offer, accesses, new URL(source, home).href);
+  assert.doesNotMatch(await entry.submit(), /Kampaania:/);
   const p = entry.events.at(-1).params;
-  assert.equal(p.utm_content, 'c');
-  assert.equal(p.click_id_type, 'li_fat_id');
-  assert.equal(p.last_cta_label, 'home_tehisaru_kord');
-  assert.equal(p.landing_path, '/');
+  assert.equal(p.landing_path, offer);
+  for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'click_id_type', 'last_cta_label']) {
+    assert.equal(p[key], '', key);
+  }
+  assert.deepEqual(accesses, []);
+});
+
+test('direct ad to the offer retains all safe campaign tags and only the latest in-page CTA', async () => {
+  const accesses = [];
+  const page = visit(offer + source.slice(1), accesses);
+  page.click('tehisaru_kliendikirja_naide');
+  page.click('tehisaru_hero_naidis');
+  page.window.digitaliseerimineGetLastCta().cta_label = 'changed';
+  page.window.digitaliseerimineGetAttribution().utm_campaign = 'changed';
+  assert.match(await page.submit(), /Kampaania: first$/);
+  const p = page.events.at(-1).params;
+  assert.deepEqual([p.utm_source, p.utm_medium, p.utm_campaign, p.utm_content],
+    ['linkedin', 'paid_social', 'first', 'c']);
+  assert.equal(p.last_cta_label, 'tehisaru_hero_naidis');
+  assert.equal(p.last_cta_event, 'cta_click');
+  assert.deepEqual(accesses, []);
 });
 
 test('a partial ad, a direct visit and an organic return clear previous campaign, click and CTA', async () => {
@@ -84,9 +121,9 @@ test('a partial ad, a direct visit and an organic return clear previous campaign
     [offer, 'https://www.google.com/', ''],
     [offer, '', '']
   ]) {
-    const store = new Map();
-    visit(source, store).click('home_tehisaru_kord');
-    const entry = visit(path, store, referrer);
+    const accesses = [];
+    visit(source, accesses).click('home_tehisaru_kord');
+    const entry = visit(path, accesses, referrer);
     assert.doesNotMatch(await entry.submit(), /Kampaania:/);
     const p = entry.events.at(-1).params;
     assert.equal(p.utm_source, expected);
@@ -95,13 +132,14 @@ test('a partial ad, a direct visit and an organic return clear previous campaign
     assert.equal(p.click_id_type, path.includes('?gclid=') ? 'gclid' : '');
     assert.equal(p.last_cta_label, '');
     assert.equal(p.landing_path, offer);
+    assert.deepEqual(accesses, []);
   }
 });
 
 test('a new complete campaign replaces the old one and repeated reads retain this CTA', async () => {
-  const store = new Map();
-  visit(source, store).click('home_tehisaru_kord');
-  const entry = visit(offer + '?utm_source=google&utm_medium=cpc&utm_campaign=second', store, home);
+  const accesses = [];
+  visit(source, accesses).click('home_tehisaru_kord');
+  const entry = visit(offer + '?utm_source=google&utm_medium=cpc&utm_campaign=second', accesses, home);
   entry.click('tehisaru_kliendikirja_naide');
   assert.match(await entry.submit(), /Kampaania: second$/);
   const p = entry.events.at(-1).params;
@@ -118,12 +156,12 @@ test('ambiguous and malformed tags cannot become a campaign in the inquiry', asy
   }
 });
 
-test('analytics and local storage keep no arbitrary query values, click IDs or referrer paths', () => {
-  const store = new Map();
-  const entry = visit(offer + '?utm_source=google&gclid=discard&q=discard#discard', store, 'https://example.org/discard');
+test('analytics keep no arbitrary query values, click IDs or referrer paths', () => {
+  const accesses = [];
+  const entry = visit(offer + '?utm_source=google&gclid=discard&q=discard#discard', accesses, 'https://example.org/discard');
   assert.equal(entry.click('tehisaru_link_privaatne_tehisaru').target_brand, '02ai');
   entry.click('tehisaru_kliendikirja_naide');
-  assert.doesNotMatch(JSON.stringify([[...store], entry.events]), /discard/);
+  assert.doesNotMatch(JSON.stringify(entry.events), /discard/);
   const filtered = entry.window.digitaliseerimineBeforeSend('event', {
     url: entry.window.location.href, referrer: 'https://example.org/discard'
   });
@@ -136,8 +174,9 @@ test('analytics and local storage keep no arbitrary query values, click IDs or r
 });
 
 test('storage blocked: this document still reports a valid campaign and accepts the inquiry', async () => {
-  const blocked = () => { throw new Error('Storage unavailable'); };
-  const entry = visit(offer + '?utm_campaign=' + 'x'.repeat(60), {get: blocked, set: blocked});
+  const accesses = [];
+  const entry = visit(offer + '?utm_campaign=' + 'x'.repeat(60), accesses);
   assert.match(await entry.submit(), /Kampaania: x{60}$/);
   assert.equal(entry.events.at(-1).params.utm_campaign, 'x'.repeat(60));
+  assert.deepEqual(accesses, []);
 });
