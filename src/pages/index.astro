@@ -1,4 +1,5 @@
 ---
+import { MIN_FILL_MS } from "../../api/subscribe.js";
 import Analytics from "../components/Analytics.astro";
 import Turnstile from "../components/Turnstile.astro";
 import Footer from "../components/Footer.astro";
@@ -444,9 +445,9 @@ const schema = {
               <p class="form-note" data-form-email-option>
                 Kui saatmisnupp ei tööta, kirjutage <a href={emailHref} data-track-event="email_click" data-track-label="form_email_option">info@02signal.ai</a>.
               </p>
-              <button class="btn btn-primary" type="submit" disabled>Saada päring</button>
+              <button class="btn btn-primary" aria-describedby="form-status" type="submit" disabled>Saada päring</button>
+              <p class="status-text" id="form-status" role="status" aria-live="polite" aria-atomic="true"></p>
               <p class="form-note">Vastame ühe tööpäeva jooksul. Kontaktandmeid ei müüda ega anta kolmandatele osapooltele.</p>
-              <p class="status-text" id="form-status" aria-live="polite"></p>
             </form>
           </div>
         </div>
@@ -455,28 +456,20 @@ const schema = {
 
     <Footer />
 
-    <script is:inline define:vars={{ emailHref }}>
+    <script is:inline define:vars={{ MIN_FILL_MS, emailHref }}>
       const form = document.querySelector("#lead-form");
       const statusEl = document.querySelector("#form-status");
 
       const getAttribution = () => {
-        if (typeof window.digitaliseerimineGetAttribution === "function") {
-          return window.digitaliseerimineGetAttribution();
-        }
-        return {};
+        try { return window.digitaliseerimineGetAttribution?.() || {}; } catch { return {}; }
       };
 
       const getLastCta = () => {
-        if (typeof window.digitaliseerimineGetLastCta === "function") {
-          return window.digitaliseerimineGetLastCta();
-        }
-        return {};
+        try { return window.digitaliseerimineGetLastCta?.() || {}; } catch { return {}; }
       };
 
       const track = (eventName, params = {}) => {
-        if (typeof window.digitaliseerimineTrack === "function") {
-          window.digitaliseerimineTrack(eventName, params);
-        }
+        try { window.digitaliseerimineTrack?.(eventName, params); } catch { /* Measurement is optional. */ }
       };
 
       const toPlainText = (payload) => {
@@ -590,6 +583,23 @@ const schema = {
 
       // Page load time, sent to the server as a timing trap (see api/subscribe.js).
       let formLoadedAt = Date.now();
+      let lastWait = null;
+      // Only the announcement is delayed. Never submit automatically.
+      const askAgain = (reason) => {
+        if (lastWait === formLoadedAt) return;
+        const started = formLoadedAt;
+        lastWait = started;
+        const message = (reason === "stale" ? "Vorm oli liiga kaua avatud. " : "Päring on veel saatmata. ") +
+          "Teie vastused on alles. Palun oodake hetk.";
+        statusEl.textContent = message;
+        statusEl.scrollIntoView?.({ block: "center", behavior: "instant" });
+        window.setTimeout?.(() => {
+          if (started === formLoadedAt && statusEl.textContent === message) {
+            statusEl.textContent = "Vorm on valmis. Saatmiseks vajutage uuesti nuppu „" + submitButton.textContent.trim() + "“.";
+          }
+        }, Math.max(0, MIN_FILL_MS - (Date.now() - started)));
+        track("lead_form_error", { form_name: "digitaliseerimine_esimene_too", reason });
+      };
 
       const submitButton = form?.querySelector('button[type="submit"]');
       form?.addEventListener("submit", async (event) => {
@@ -597,13 +607,17 @@ const schema = {
         if (!submitButton || submitButton.disabled) return;
         const formData = new FormData(form);
         const honeypot = String(formData.get("website") || "");
-        // Server drops anything sent < 3 s or > 24 h after load. No client-side wait on purpose:
-        // a person cannot fill the required fields within 3 s of page load, and waiting here would
-        // let a scripted browser pass the timing trap. A form left open for days asks for a reload.
-        if (Date.now() - formLoadedAt > 20 * 60 * 60 * 1000) {
-          statusEl.textContent = "Vorm oli liiga kaua lahti. Vajutage uuesti „Saada“, teie andmed on alles.";
-          // Typed data stays. 4 s back, so an immediate second press is not taken for a robot (< 3 s).
-          formLoadedAt = Date.now() - 4000;
+        if (honeypot) return;
+        // Do not send early or replay on a timer. Keep the form and require a new action.
+        const now = Date.now();
+        const age = now - formLoadedAt;
+        if (age < 0 || age > 20 * 60 * 60 * 1000) {
+          formLoadedAt = now;
+          askAgain("stale");
+          return;
+        }
+        if (age < MIN_FILL_MS) {
+          askAgain("early");
           return;
         }
 
@@ -664,10 +678,8 @@ const schema = {
           const responseBody = await response.json().catch(() => null);
           window.turnstile?.reset(); // token is single-use; fetch a fresh one for any retry
           if (response.status === 400 && responseBody?.code === "form_stale") {
-            // Form was open over 24 h: show the server text, keep the typed data, fresh timestamp.
-            statusEl.textContent = responseBody.message || "Vorm oli liiga kaua lahti. Vajutage uuesti „Saada“, teie andmed on alles.";
-            // Typed data stays. 4 s back, so an immediate second press is not taken for a robot (< 3 s).
-            formLoadedAt = Date.now() - 4000;
+            formLoadedAt = Date.now();
+            askAgain("stale");
             return;
           }
           if (response.status === 429) {
@@ -685,6 +697,7 @@ const schema = {
             submit_mode: "amos"
           });
           form.reset();
+          formLoadedAt = Date.now();
           statusEl.textContent = "Aitäh, päring on teele pandud. Vastame ühe tööpäeva jooksul.";
         } catch {
           // No lead_form_submit here: mailto is a fallback for a failed AMOS

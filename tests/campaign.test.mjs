@@ -40,7 +40,9 @@ function visit(path, accesses = [], referrer = '') {
   }
   const fields = {company: 'TEST', email: 'test@example.invalid', employees: '20', role: 'omanik', consent: 'on'};
   const window = { location, dispatchEvent: event => events.push(event.detail) };
+  let now = Date.now();
   const ctx = {
+    Date: class extends Date { static now() { return now; } },
     window, URL, URLSearchParams, CustomEvent, Element: Anchor, HTMLAnchorElement: Anchor,
     document: {
       referrer, title: 'Test',
@@ -69,6 +71,7 @@ function visit(path, accesses = [], referrer = '') {
     },
     async submit() {
       runInNewContext(scripts.find(s => s.includes('const campaignTag')), ctx);
+      now += 5000; // the campaign tests use a fully filled form
       await handlers.submit({preventDefault() {}});
       assert.equal(request.kind, 'b2b_inquiry');
       assert.equal(events.at(-1).eventName, 'lead_form_submit');

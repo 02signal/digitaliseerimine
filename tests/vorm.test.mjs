@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 // Form pages: phone is optional with one fixed label; a form left open over 24 h
-// shows the server text, keeps the typed data and gets a fresh timestamp.
+// explains the retry, keeps the typed data and gets a fresh timestamp.
 const read = (page) => readFileSync(new URL(`../src/pages/${page}.astro`, import.meta.url), 'utf8');
 const FORM_PAGES = ["index", "tehisaru-kasutamise-kord"];
 const PHONE_PAGES = ["index", "tehisaru-kasutamise-kord"];
@@ -18,16 +18,15 @@ test('phone field: optional, one fixed label, no nudging text', () => {
   }
 });
 
-test('stale form: client shows server text, keeps data, refreshes timestamp', () => {
+test('stale form: keep data and require a deliberate retry with a real timestamp', () => {
   for (const page of FORM_PAGES) {
     const src = read(page);
     assert.match(src, /let formLoadedAt = Date\.now\(\)/, page);
     assert.ok(src.includes('code === "form_stale"'), page);
-    assert.ok(src.includes('Vorm oli liiga kaua lahti. Vajutage uuesti „Saada“, teie andmed on alles.'), page);
+    assert.ok(src.includes('Vorm oli liiga kaua avatud.'), page);
     const resets = src.match(/^\s+formLoadedAt = .*$/gm) ?? [];
-    assert.ok(resets.length > 0, page);
-    // Every refresh is older than the 3 s robot limit, so an immediate second press gets through.
-    for (const line of resets) assert.match(line, /Date\.now\(\) - 4000;/, page);
+    assert.equal(resets.length, 3, page);
+    for (const line of resets) assert.match(line, /= (?:Date\.now\(\)|now);$/, page);
   }
 });
 

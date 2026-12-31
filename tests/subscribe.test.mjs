@@ -2,7 +2,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import handler, { spamReason } from '../api/subscribe.js';
+import handler, { spamReason, MIN_FILL_MS } from '../api/subscribe.js';
 
 const realFetch = globalThis.fetch;
 const realLog = console.log;
@@ -217,7 +217,7 @@ for (const [page, key, values, prefix, suffix] of [
 ]) test(page + ': 601 märki jääb vormi, parandatud 600 jõuab tervelt ühe korra edasi', async () => {
   const source = readFileSync(new URL(`../src/pages/${page}.astro`, import.meta.url), 'utf8');
   assert.match(source, /<input[^>]*type="checkbox"[^>]*name="consent"[^>]*required/);
-  const script = source.match(/<script(?: is:inline define:vars=\{\{ emailHref \}\})?>([\s\S]*?)<\/script>/)[1];
+  const script = source.match(/<script(?: is:inline define:vars=\{\{ MIN_FILL_MS, emailHref \}\})?>([\s\S]*?)<\/script>/)[1];
   const corrected = 'õ'.repeat(600 - prefix.length - suffix.length - 4) + 'LÕPP';
   const fields = { company: 'TEST', email: 'test@example.invalid', consent: 'on', ...values, [key]: corrected + '!' };
   const button = {}, status = {}, posts = [];
@@ -228,11 +228,13 @@ for (const [page, key, values, prefix, suffix] of [
     reset() { resets++; },
     addEventListener(type, fn) { if (type === 'submit') submit = fn; },
   };
+  let now = Date.now() - 10_000;
   runInNewContext(script, {
+    MIN_FILL_MS,
     document: { querySelector: q => q === '#lead-form' ? form : q === '#form-status' ? status : null },
     window: { location: {}, digitaliseerimineGetAttribution: () => ({ utm_campaign: 'katse' }) },
     emailHref: 'mailto:test@example.invalid',
-    Date: class extends Date { static now() { return Date.now() - 10_000; } },
+    Date: class extends Date { static now() { return now; } },
     FormData: class { get(k) { return fields[k] ?? null; } },
     fetch: async (url, opts) => {
       const body = JSON.parse(opts.body);
@@ -241,6 +243,7 @@ for (const [page, key, values, prefix, suffix] of [
       return { ok: res.code === 200, status: res.code, json: async () => res.body };
     },
   });
+  now += 5000;
   const send = () => submit({ preventDefault() {} });
   await send();
   assert.match(status.textContent, /vähemalt 1 märgi võrra/);
