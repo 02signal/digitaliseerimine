@@ -580,7 +580,7 @@ const schema = {
       });
 
       // Form answers that go into request_summary of the AMOS b2b_inquiry
-      // (amos-ops#2416), so CS sees the need in the notice. Clipped to 600 server-side.
+      // (amos-ops#2416), so CS sees the need in the notice. Check the full summary before sending.
       const toAmosOutcomes = (payload) => [
         payload.size ? `Ettevõtte suurus: ${payload.size}` : null,
         payload.frequency ? `Sagedus: ${payload.frequency}` : null,
@@ -624,6 +624,17 @@ const schema = {
           lastCta: getLastCta()
         };
 
+        const summary = [
+          payload.name && `Nimi: ${payload.name}`,
+          payload.phone && `Telefon: ${payload.phone}`,
+          payload.problem && `Töö: ${payload.problem}`,
+          ...toAmosOutcomes(payload),
+        ].filter(Boolean).join(" · ");
+        if (summary.length > 600) {
+          statusEl.textContent = `Palun lühendage teksti vähemalt ${summary.length - 600} märgi võrra või saatke pikem kiri aadressile info@02signal.ai. Teie andmed on vormis alles.`;
+          return;
+        }
+
         track("lead_form_submit_attempt", {
           form_name: "digitaliseerimine_esimene_too",
           company_size: payload.size,
@@ -643,13 +654,7 @@ const schema = {
               email: payload.email,
               topic: "projekt",
               company_name: payload.company,
-              request_summary: [
-                // Kontaktiread esimesena, et 600 märgi lõikamine neid ei lõikaks.
-                payload.name && `Nimi: ${payload.name.slice(0, 80)}`,
-                payload.phone && `Telefon: ${payload.phone.slice(0, 30)}`,
-                payload.problem && `Töö: ${payload.problem}`,
-                ...toAmosOutcomes(payload),
-              ].filter(Boolean).join(" · ").slice(0, 600),
+              request_summary: summary,
               source_site: "funnel_digitaliseerimine",
               website: honeypot,
               form_ts: formLoadedAt,
@@ -680,7 +685,7 @@ const schema = {
             submit_mode: "amos"
           });
           form.reset();
-          statusEl.textContent = "Aitäh. Päring on käes. Vastame ühe tööpäeva jooksul.";
+          statusEl.textContent = "Aitäh, päring on teele pandud. Vastame ühe tööpäeva jooksul.";
         } catch {
           // No lead_form_submit here: mailto is a fallback for a failed AMOS
           // capture, not a confirmed submission - the person still has to

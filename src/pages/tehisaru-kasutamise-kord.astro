@@ -298,20 +298,16 @@ const schema = {
       };
 
       const buildSummary = (data) => {
-        const tail = [`Leht: ${PAGE_TAG}`, campaignTag() && `Kampaania: ${campaignTag()}`]
-          .filter(Boolean)
-          .join(" · ");
-        const head = [
+        const campaign = campaignTag();
+        return [
           "Tehisaru kord ja register",
-          data.phone && `Telefon: ${data.phone.slice(0, 30)}`,
+          data.phone && `Telefon: ${data.phone}`,
           `Töötajaid: ${data.employees}`,
           `Roll: ${data.role}`,
-          data.tools && `Tööriistad: ${data.tools.slice(0, 120)}`
-        ]
-          .filter(Boolean)
-          .join(" · ");
-        // The tail is short and must survive the 600-character cap.
-        return `${head.slice(0, 600 - tail.length - 3)} · ${tail}`;
+          data.tools && `Tööriistad: ${data.tools}`,
+          `Leht: ${PAGE_TAG}`,
+          campaign && `Kampaania: ${campaign}`
+        ].filter(Boolean).join(" · ");
       };
 
       const mailFallback = (data) => {
@@ -355,6 +351,12 @@ const schema = {
           phone: get("phone")
         };
 
+        const summary = buildSummary(data);
+        if (summary.length > 600) {
+          statusEl.textContent = `Palun lühendage teksti vähemalt ${summary.length - 600} märgi võrra või saatke pikem kiri aadressile info@02signal.ai. Teie andmed on vormis alles.`;
+          return;
+        }
+
         track("lead_form_submit_attempt", { company_size: data.employees });
         statusEl.textContent = "Saadan...";
         submitButton.disabled = true;
@@ -368,7 +370,7 @@ const schema = {
               email: data.email,
               topic: "projekt",
               company_name: data.company,
-              request_summary: buildSummary(data),
+              request_summary: summary,
               source_site: "funnel_digitaliseerimine",
               website: String(formData.get("website") || ""),
               form_ts: formLoadedAt,
@@ -392,7 +394,7 @@ const schema = {
 
           track("lead_form_submit", { submit_mode: "amos", company_size: data.employees });
           form.reset();
-          statusEl.textContent = "Aitäh. Päring on käes. Vastame ühe tööpäeva jooksul.";
+          statusEl.textContent = "Aitäh, päring on teele pandud. Vastame ühe tööpäeva jooksul.";
         } catch {
           // No lead_form_submit here: mailto is only a fallback, not a confirmed submission.
           statusEl.textContent = "Automaatne saatmine ei õnnestunud. Avan e-maili varuvariandi.";
