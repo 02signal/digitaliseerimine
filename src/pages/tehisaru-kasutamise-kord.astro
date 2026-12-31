@@ -104,6 +104,14 @@ const schema = {
     <meta property="og:url" content={pageUrl} />
     <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />
     <Analytics />
+    <style is:global>
+      /* Keep the target visible below the sticky navigation. */
+      #naide { scroll-margin-top: 5rem; }
+      @media (max-width: 840px) {
+        #naide { scroll-margin-top: 10rem; }
+        #vorm { scroll-margin-top: 5rem; }
+      }
+    </style>
   </head>
   <body data-leht-kood="tehisaru_kord">
     <header class="topbar">
@@ -124,7 +132,8 @@ const schema = {
           <h1>Tehisaru kasutamise kord ja tööriistade register teie ettevõttele</h1>
           <p class="lead">Kord ja register valmivad kuni 10 tööpäevaga. Hind koos kahe koolitusega on 2 900 € + käibemaks.</p>
           <div class="inline-actions">
-            <a class="btn btn-primary" href="#vorm" data-track-event="cta_click" data-track-label="tehisaru_hero_naidis">Küsi näidist ja pakkumist</a>
+            <a class="btn btn-primary" href="#naide" data-track-event="cta_click" data-track-label="tehisaru_kliendikirja_naide">Vaata kliendikirja näidet</a>
+            <a class="btn btn-light" href="#vorm" data-track-event="cta_click" data-track-label="tehisaru_hero_naidis">Küsi näidist ja pakkumist</a>
           </div>
 
           <h2 id="naide">Kas töötaja võib kliendikirja tehisarusse kopeerida?</h2>
