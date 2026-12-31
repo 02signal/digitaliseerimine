@@ -53,7 +53,7 @@ function visit(path, accesses = [], referrer = '') {
     fetch: async (url, init) => {
       assert.equal(url, '/api/subscribe');
       request = JSON.parse(init.body);
-      return {ok: true, status: 200, json: async () => ({ok: true})};
+      return {ok: true, status: 200, headers: new Headers({ "x-form-time": String(now) }), json: async () => ({ok: true})};
     }
   };
   forbidStorage(window, ctx, accesses);

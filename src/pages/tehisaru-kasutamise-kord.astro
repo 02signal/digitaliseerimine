@@ -1,5 +1,5 @@
 ---
-import { MIN_FILL_MS } from "../../api/subscribe.js";
+import { MIN_FILL_MS, MAX_FILL_MS } from "../../api/subscribe.js";
 import Analytics from "../components/Analytics.astro";
 import Turnstile from "../components/Turnstile.astro";
 import Footer from "../components/Footer.astro";
@@ -286,11 +286,24 @@ const schema = {
 
     <Footer label="tehisaru kasutamise kord" />
 
-    <script is:inline define:vars={{ MIN_FILL_MS, emailHref }}>
+    <script is:inline define:vars={{ MIN_FILL_MS, MAX_FILL_MS, emailHref }}>
       const form = document.querySelector("#lead-form");
       // Page load time, sent to the server as a timing trap (see api/subscribe.js).
       let formLoadedAt = Date.now();
       let lastWait = null;
+      let serverStart = null;
+      let retryTick = null;
+      const elapsed = () => retryTick === null
+        ? Date.now() - formLoadedAt
+        : window.performance.now() - retryTick;
+      // Use the server's own timestamp for a retry, but wait a full interval
+      // from receipt. Network latency must not count towards this wait.
+      const startInterval = (sample = null) => {
+        formLoadedAt = Date.now();
+        lastWait = null;
+        serverStart = sample;
+        retryTick = sample !== null && typeof window.performance?.now === "function" ? window.performance.now() : null;
+      };
       // Only the announcement is delayed. Never submit automatically.
       const askAgain = (reason) => {
         if (lastWait === formLoadedAt) return;
@@ -304,7 +317,7 @@ const schema = {
           if (started === formLoadedAt && statusEl.textContent === message) {
             statusEl.textContent = "Vorm on valmis. Saatmiseks vajutage uuesti nuppu „" + submitButton.textContent.trim() + "“.";
           }
-        }, Math.max(0, MIN_FILL_MS - (Date.now() - started)));
+        }, Math.max(0, MIN_FILL_MS - elapsed()));
         track("lead_form_error", { form_name: FORM_NAME, reason });
       };
       const statusEl = document.querySelector("#form-status");
@@ -354,16 +367,39 @@ const schema = {
       };
 
       const submitButton = form?.querySelector('button[type="submit"]');
+      // Never persist unresolved submissions. Only actual contact or inquiry
+      // edits can distinguish a new request, not the checkbox or hidden fields.
+      const pending = new Set();
+      const requestFields = ["company", "employees", "role", "email", "phone", "tools"];
+      const requestKey = (fields) => JSON.stringify(requestFields.map(key => {
+        const value = String(fields.get(key) || "").replace(/\s+/gu, "");
+        return key === "email" ? value.toLowerCase() : value;
+      }));
+      const uncertain = "Saatmist ei saanud kinnitada. Teie vastused on alles. Sama päringu saatmine on peatatud, et vältida topeltkirja. Kui te ühe tööpäeva jooksul vastust ei saa, kirjutage info@02signal.ai.";
+      let sending = false;
+      const syncSubmit = () => {
+        if (!submitButton || sending) return;
+        const held = pending.size > 0 && pending.has(requestKey(new FormData(form)));
+        submitButton.disabled = held;
+        if (held) statusEl.textContent = uncertain;
+        else if (statusEl.textContent === uncertain) statusEl.textContent = "";
+      };
+      form?.addEventListener("input", syncSubmit);
+      form?.addEventListener("change", syncSubmit);
       form?.addEventListener("submit", async (event) => {
         event.preventDefault();
         if (!submitButton || submitButton.disabled) return;
         const formData = new FormData(form);
         if (formData.get("website")) return;
         // Do not send early or replay on a timer. Keep the form and require a new action.
-        const now = Date.now();
-        const age = now - formLoadedAt;
+        const key = requestKey(formData);
+        if (pending.has(key)) {
+          syncSubmit();
+          return;
+        }
+        const age = elapsed();
         if (age < 0 || age > 20 * 60 * 60 * 1000) {
-          formLoadedAt = now;
+          startInterval();
           askAgain("stale");
           return;
         }
@@ -389,6 +425,8 @@ const schema = {
         }
 
         track("lead_form_submit_attempt", { company_size: data.employees });
+        const submissionStart = serverStart ?? formLoadedAt;
+        sending = true;
         statusEl.textContent = "Saadan...";
         submitButton.disabled = true;
 
@@ -404,14 +442,16 @@ const schema = {
               request_summary: summary,
               source_site: "funnel_digitaliseerimine",
               website: String(formData.get("website") || ""),
-              form_ts: formLoadedAt,
+              form_ts: submissionStart,
               cf_turnstile_response: String(formData.get("cf-turnstile-response") || "")
             })
           });
           const responseBody = await response.json().catch(() => null);
           window.turnstile?.reset(); // token is single-use; fetch a fresh one for any retry
+          const stamp = response.headers?.get?.("x-form-time");
+          const sample = /^[1-9]\d{12}$/.test(stamp || "") ? Number(stamp) : null;
           if (response.status === 400 && responseBody?.code === "form_stale") {
-            formLoadedAt = Date.now();
+            startInterval(sample);
             askAgain("stale");
             return;
           }
@@ -421,16 +461,30 @@ const schema = {
           }
           if (!response.ok || !responseBody?.ok) throw new Error(`capture failed: ${response.status}`);
 
+          // A 200 alone does not establish that the timing check passed.
+          if (sample === null || sample - submissionStart > MAX_FILL_MS) {
+            pending.add(key);
+            track("lead_form_error", { form_name: FORM_NAME, reason: "time_unknown" });
+            statusEl.textContent = uncertain;
+            statusEl.scrollIntoView?.({ block: "center", behavior: "instant" });
+            return;
+          }
+          if (sample - submissionStart < MIN_FILL_MS) {
+            startInterval(sample);
+            askAgain("time_retry");
+            return;
+          }
           track("lead_form_submit", { submit_mode: "amos", company_size: data.employees });
           form.reset();
-          formLoadedAt = Date.now();
+          startInterval();
           statusEl.textContent = "Aitäh, päring on teele pandud. Vastame ühe tööpäeva jooksul.";
         } catch {
           // No lead_form_submit here: mailto is only a fallback, not a confirmed submission.
           statusEl.textContent = "Automaatne saatmine ei õnnestunud. Avan e-maili varuvariandi.";
           mailFallback(data);
         } finally {
-          submitButton.disabled = false;
+          sending = false;
+          syncSubmit();
         }
       });
       if (submitButton) {

@@ -25,7 +25,8 @@ test('stale form: keep data and require a deliberate retry with a real timestamp
     assert.ok(src.includes('code === "form_stale"'), page);
     assert.ok(src.includes('Vorm oli liiga kaua avatud.'), page);
     const resets = src.match(/^\s+formLoadedAt = .*$/gm) ?? [];
-    assert.equal(resets.length, 3, page);
+    assert.equal(resets.length, 1, page);
+    assert.match(src, /startInterval\(sample\);/, page);
     for (const line of resets) assert.match(line, /= (?:Date\.now\(\)|now);$/, page);
   }
 });

@@ -29,7 +29,7 @@ function visit(page) {
       assert.equal(url, '/api/subscribe');
       posts.push(JSON.parse(opts.body));
       if (stale) { stale = false; return { ok: false, status: 400, json: async () => ({ code: 'form_stale' }) }; }
-      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+      return { ok: true, status: 200, headers: new Headers({ "x-form-time": String(now) }), json: async () => ({ ok: true }) };
     }
   });
   return { button, posts, events, fields, status, window, submit: () => handler({ preventDefault() {} }),
