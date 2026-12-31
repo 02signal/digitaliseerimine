@@ -169,3 +169,21 @@ for (const page of ['', 'tehisaru-kasutamise-kord/']) {
     }
   });
 }
+
+test('editing only the question releases an uncertain request, restoring the question still holds it', async t => {
+  const clock = sandbox(t);
+  const ui = visit('tehisaru-kasutamise-kord/', clock, 0, headers => headers.delete('x-form-time'));
+  clock.now += MIN_FILL_MS;
+  ui.edit('question', 'Küsimus A');
+  await ui.press();
+  assert.equal(ui.button.disabled, true);
+  ui.edit('question', 'Küsimus B');
+  assert.equal(ui.button.disabled, false);
+  ui.edit('question', ' Küsimus A ');
+  assert.equal(ui.button.disabled, true);
+  ui.edit('question', 'Küsimus B');
+  await ui.press();
+  assert.equal(clock.deliveries.length, 2);
+  assert.match(clock.deliveries[1].request_summary, /Soov: Küsimus B/);
+  assert.equal(ui.successes(), 1);
+});

@@ -210,11 +210,13 @@ test('turnstile: honeypot is checked first (no siteverify call)', () => withSecr
 for (const [page, key, values, prefix, suffix] of [
   ['index', 'problem', { name: 'TEST', support: 'Ei tea' },
     'Nimi: TEST · Töö: ', ' · Toetuse kontroll: Ei tea'],
-  // HTML limits tools to 120 today. Exercise the total limit independently of that field cap.
   ['tehisaru-kasutamise-kord', 'tools', { role: 'Omanik', employees: '20-49' },
     'Tehisaru kord ja register · Töötajaid: 20-49 · Roll: Omanik · Tööriistad: ',
     ' · Leht: tehisaru-kasutamise-kord · Kampaania: katse'],
-]) test(page + ': 601 märki jääb vormi, parandatud 600 jõuab tervelt ühe korra edasi', async () => {
+  ['tehisaru-kasutamise-kord', 'question', { tools: 'Proov' },
+    'Tehisaru kord ja register · Soov: ',
+    ' · Tööriistad: Proov · Leht: tehisaru-kasutamise-kord · Kampaania: katse'],
+]) test(page + ' ' + key + ': 601 märki jääb vormi, parandatud 600 jõuab tervelt ühe korra edasi', async () => {
   const source = readFileSync(new URL(`../src/pages/${page}.astro`, import.meta.url), 'utf8');
   assert.match(source, /<input[^>]*type="checkbox"[^>]*name="consent"[^>]*required/);
   const script = source.match(/<script(?: is:inline define:vars=\{\{ MIN_FILL_MS, MAX_FILL_MS, emailHref \}\})?>([\s\S]*?)<\/script>/)[1];

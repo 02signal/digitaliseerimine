@@ -232,9 +232,18 @@ const schema = {
                   <input id="company" name="company" autocomplete="organization" required />
                 </div>
                 <div class="field">
-                  <label for="employees">Töötajate arv *</label>
-                  <select id="employees" name="employees" required>
-                    <option value="">Valige</option>
+                  <label for="email">E-post *</label>
+                  <input id="email" name="email" type="email" autocomplete="email" required placeholder="teie@ettevote.ee" />
+                </div>
+                <div class="field full">
+                  <label for="question">Millisele küsimusele soovite vastust?</label>
+                  <span class="form-note" id="question-help">Võite selle välja vahele jätta. Palun ärge lisage kliendiandmeid ega ärisaladusi.</span>
+                  <textarea id="question" name="question" rows="3" aria-describedby="question-help summary-limit" placeholder="Kas võime kliendi kirja kokkuvõtteks kasutada tehisaru?"></textarea>
+                </div>
+                <div class="field">
+                  <label for="employees">Töötajate arv (valikuline)</label>
+                  <select id="employees" name="employees">
+                    <option value="">Jätan vahele</option>
                     <option>alla 20</option>
                     <option>20-49</option>
                     <option>50-100</option>
@@ -242,9 +251,9 @@ const schema = {
                   </select>
                 </div>
                 <div class="field">
-                  <label for="role">Roll ettevõttes *</label>
-                  <select id="role" name="role" required>
-                    <option value="">Valige</option>
+                  <label for="role">Roll ettevõttes (valikuline)</label>
+                  <select id="role" name="role">
+                    <option value="">Jätan vahele</option>
                     <option>Juhatuse liige</option>
                     <option>Omanik</option>
                     <option>IT-juht</option>
@@ -252,19 +261,16 @@ const schema = {
                     <option>Muu</option>
                   </select>
                 </div>
-                <div class="field">
-                  <label for="email">E-post *</label>
-                  <input id="email" name="email" type="email" autocomplete="email" required placeholder="teie@ettevote.ee" />
-                </div>
                 <div class="field full">
                   <label for="tools">Millised tehisaru tööriistad on juba kasutusel?</label>
-                  <input id="tools" name="tools" maxlength="120" placeholder="Näiteks: ChatGPT, Copilot" />
+                  <input id="tools" name="tools" aria-describedby="summary-limit" placeholder="Näiteks: ChatGPT, Copilot" />
                 </div>
                 <div class="field full">
                   <label for="phone">Telefon, ainult kui soovite kõnet</label>
                   <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="30" />
                 </div>
               </div>
+              <p class="form-note" id="summary-limit">Kokkuvõttesse mahub 600 märki. Arvesse lähevad ka valikud, väljade nimetused ja viiteinfo. <span id="summary-count"></span></p>
               <label class="consent">
                 <input type="checkbox" name="consent" required />
                 <span>Nõustun, et Ettevõtluskeskus OÜ kasutab neid andmeid minu päringule vastamiseks.</span>
@@ -357,8 +363,9 @@ const schema = {
         return [
           "Tehisaru kord ja register",
           data.phone && `Telefon: ${data.phone}`,
-          `Töötajaid: ${data.employees}`,
-          `Roll: ${data.role}`,
+          data.question && `Soov: ${data.question}`,
+          data.employees && `Töötajaid: ${data.employees}`,
+          data.role && `Roll: ${data.role}`,
           data.tools && `Tööriistad: ${data.tools}`,
           `Leht: ${PAGE_TAG}`,
           referral,
@@ -372,8 +379,9 @@ const schema = {
             "Digitaliseerimine.ee tehisaru kasutamise kord ja register",
             "",
             `Ettevõte: ${data.company}`,
-            `Töötajaid: ${data.employees}`,
-            `Roll: ${data.role}`,
+            ...(data.question ? [`Soov: ${data.question}`] : []),
+            ...(data.employees ? [`Töötajaid: ${data.employees}`] : []),
+            ...(data.role ? [`Roll: ${data.role}`] : []),
             `E-post: ${data.email}`,
             `Telefon: ${data.phone || "-"}`,
             `Tööriistad: ${data.tools || "-"}`,
@@ -388,16 +396,30 @@ const schema = {
       // Never persist unresolved submissions. Only actual contact or inquiry
       // edits can distinguish a new request, not the checkbox or hidden fields.
       const pending = new Set();
-      const requestFields = ["company", "employees", "role", "email", "phone", "tools"];
+      const requestFields = ["company", "employees", "role", "email", "phone", "question", "tools"];
+      const readData = (fields) => Object.fromEntries(requestFields.map(key => [
+        key, String(fields.get(key) || "").trim().replace(/[\r\n\t]+/g, " ")
+      ]));
+      const summaryCount = form?.querySelector("#summary-count");
+      const summaryLimit = 600;
       const requestKey = (fields) => JSON.stringify(requestFields.map(key => {
         const value = String(fields.get(key) || "").replace(/\s+/gu, "");
         return key === "email" ? value.toLowerCase() : value;
       }));
       const uncertain = "Saatmist ei saanud kinnitada. Teie vastused on alles. Sama päringu saatmine on peatatud, et vältida topeltkirja. Kui te ühe tööpäeva jooksul vastust ei saa, kirjutage info@02signal.ai.";
       let sending = false;
+      const updateCount = (fields) => {
+        if (!summaryCount) return;
+        const left = summaryLimit - buildSummary(readData(fields)).length;
+        summaryCount.textContent = left < 0
+          ? `Lühendage teksti vähemalt ${-left} märgi võrra.`
+          : `Vabu märke on veel ${left}.`;
+      };
       const syncSubmit = () => {
         if (!submitButton || sending) return;
-        const held = pending.size > 0 && pending.has(requestKey(new FormData(form)));
+        const fields = new FormData(form);
+        updateCount(fields);
+        const held = pending.size > 0 && pending.has(requestKey(fields));
         submitButton.disabled = held;
         if (held) statusEl.textContent = uncertain;
         else if (statusEl.textContent === uncertain) statusEl.textContent = "";
@@ -408,7 +430,7 @@ const schema = {
         event.preventDefault();
         if (!submitButton || submitButton.disabled) return;
         const formData = new FormData(form);
-        if (formData.get("website")) return;
+        if (formData.get("website") || !formData.get("consent")) return;
         // Do not send early or replay on a timer. Keep the form and require a new action.
         const key = requestKey(formData);
         if (pending.has(key)) {
@@ -426,23 +448,22 @@ const schema = {
           return;
         }
 
-        const get = (key) => String(formData.get(key) || "").trim();
-        const data = {
-          company: get("company"),
-          employees: get("employees"),
-          role: get("role"),
-          email: get("email"),
-          tools: get("tools"),
-          phone: get("phone")
-        };
-
+        const data = readData(formData);
+        // Keep the text editable if the receiver would strip part of it.
+        const unsupported = ["question", "tools"].find(key => /@|https?:\/\/|[<>]/i.test(data[key]));
+        if (unsupported) {
+          statusEl.textContent = "Palun eemaldage tekstist veebiaadressid ning märgid @, < ja > või kirjutage info@02signal.ai. Teie tekst on alles.";
+          form.querySelector("#" + unsupported)?.focus?.();
+          return;
+        }
         const summary = buildSummary(data);
-        if (summary.length > 600) {
-          statusEl.textContent = `Palun lühendage teksti vähemalt ${summary.length - 600} märgi võrra või saatke pikem kiri aadressile info@02signal.ai. Teie andmed on vormis alles.`;
+        if (summary.length > summaryLimit) {
+          statusEl.textContent = `Palun lühendage teksti vähemalt ${summary.length - summaryLimit} märgi võrra või saatke pikem kiri aadressile info@02signal.ai. Teie andmed on vormis alles.`;
           return;
         }
 
-        track("lead_form_submit_attempt", { company_size: data.employees });
+        const size = data.employees ? { company_size: data.employees } : {};
+        track("lead_form_submit_attempt", size);
         const submissionStart = serverStart ?? formLoadedAt;
         sending = true;
         statusEl.textContent = "Saadan...";
@@ -492,7 +513,7 @@ const schema = {
             askAgain("time_retry");
             return;
           }
-          track("lead_form_submit", { submit_mode: "amos", company_size: data.employees });
+          track("lead_form_submit", { submit_mode: "amos", ...size });
           form.reset();
           startInterval();
           statusEl.textContent = "Aitäh, päring on teele pandud. Vastame ühe tööpäeva jooksul.";
@@ -506,6 +527,7 @@ const schema = {
         }
       });
       if (submitButton) {
+        updateCount(new FormData(form));
         submitButton.disabled = false;
         form.querySelector("[data-form-email-option]")?.setAttribute("hidden", "");
       }

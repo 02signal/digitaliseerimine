@@ -69,8 +69,10 @@ function visit(path, accesses = [], referrer = '') {
       assert.equal(target.href, href);
       return events.at(-1).params;
     },
-    async submit({ fallback = false, tools = '' } = {}) {
+    async submit({ fallback = false, tools = '', question = '', minimal = false } = {}) {
       fields.tools = tools;
+      fields.question = question;
+      if (minimal) { fields.employees = ''; fields.role = ''; }
       if (fallback) ctx.fetch = async () => { throw new Error('offline'); };
       runInNewContext(scripts.find(s => s.includes('const campaignTag')), ctx);
       now += 5000; // the campaign tests use a fully filled form
@@ -250,7 +252,11 @@ test('only the nine known link shapes match, including in an email draft', async
     if (content) tags.set('utm_content', content);
     const expected = links.find(([h, c, t]) => h === host && c === campaign && t === content)?.[3];
     for (const fallback of [false, true]) {
-      const body = await visit(offer + '?' + tags).submit({ fallback, tools: 'Proov' });
+      const entry = visit(offer + '?' + tags);
+      const body = await entry.submit({ fallback, tools: 'Proov', question: 'PRIVAATNE küsimus?' });
+      assert.ok(body.includes('Soov: PRIVAATNE küsimus?'));
+      assert.ok(body.indexOf('Soov:') < body.indexOf('Tööriistad:'));
+      assert.doesNotMatch(JSON.stringify(entry.events), /PRIVAATNE/);
       assert.match(body, /Tööriistad: Proov/);
       if (!fallback) assert.ok(body.endsWith('Kampaania: ' + campaign));
       const labels = body.split(/ · |\n/).filter(s => s.startsWith('Ristviide:'));
@@ -261,5 +267,23 @@ test('only the nine known link shapes match, including in an email draft', async
         assert.doesNotMatch(await visit(offer + '?' + tags + '&' + extra).submit(), /Ristviide:/);
       }
     }
+  }
+});
+
+test('an optional question, company size and role are never invented or sent to analytics', async () => {
+  for (const fallback of [false, true]) {
+    const page = visit(offer);
+    const form = page.html.match(/<form[^>]*id="lead-form"[^>]*>([\s\S]*?)<\/form>/)[1];
+    for (const key of ['question', 'role', 'employees', 'tools']) {
+      const field = form.match(new RegExp('<(?:input|textarea|select)[^>]*name="' + key + '"[^>]*>'))[0];
+      assert.doesNotMatch(field, /required|maxlength/);
+      assert.ok(form.includes('for="' + key + '"'));
+    }
+    assert.ok(form.indexOf('name="question"') < form.indexOf('name="tools"'));
+    assert.match(form, /aria-describedby="question-help summary-limit"/);
+    assert.match(form, /id="summary-limit">[^<]*600/);
+    const body = await page.submit({ fallback, minimal: true });
+    assert.doesNotMatch(body, /Soov:|Töötajaid:|Roll:/);
+    assert.doesNotMatch(JSON.stringify(page.events), /company_size/);
   }
 });
