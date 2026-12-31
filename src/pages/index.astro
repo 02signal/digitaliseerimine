@@ -380,7 +380,7 @@ const schema = {
           </div>
 
           <div class="lead-card">
-            <form id="lead-form" data-site-lead-form data-source-site="digitaliseerimine.ee">
+            <form id="lead-form" method="post" data-site-lead-form data-source-site="digitaliseerimine.ee">
               <input type="text" name="website" autocomplete="off" tabindex="-1" style="position:absolute;left:-9999px" aria-hidden="true" />
               <Turnstile />
               <div class="form-grid">
@@ -441,7 +441,10 @@ const schema = {
                 <input type="checkbox" name="consent" required />
                 <span>Nõustun, et Ettevõtluskeskus OÜ kasutab neid andmeid minu päringule vastamiseks.</span>
               </label>
-              <button class="btn btn-primary" type="submit">Saada päring</button>
+              <p class="form-note" data-form-email-option>
+                Kui saatmisnupp ei tööta, kirjutage <a href={emailHref} data-track-event="email_click" data-track-label="form_email_option">info@02signal.ai</a>.
+              </p>
+              <button class="btn btn-primary" type="submit" disabled>Saada päring</button>
               <p class="form-note">Vastame ühe tööpäeva jooksul. Kontaktandmeid ei müüda ega anta kolmandatele osapooltele.</p>
               <p class="status-text" id="form-status" aria-live="polite"></p>
             </form>
@@ -588,8 +591,10 @@ const schema = {
       // Page load time, sent to the server as a timing trap (see api/subscribe.js).
       let formLoadedAt = Date.now();
 
+      const submitButton = form?.querySelector('button[type="submit"]');
       form?.addEventListener("submit", async (event) => {
         event.preventDefault();
+        if (!submitButton || submitButton.disabled) return;
         const formData = new FormData(form);
         const honeypot = String(formData.get("website") || "");
         // Server drops anything sent < 3 s or > 24 h after load. No client-side wait on purpose:
@@ -626,6 +631,7 @@ const schema = {
         });
 
         statusEl.textContent = "Saadan...";
+        submitButton.disabled = true;
 
         try {
           const response = await fetch("/api/subscribe", {
@@ -683,8 +689,14 @@ const schema = {
           // back to mailto" instead of a false conversion.
           statusEl.textContent = "Automaatne saatmine ei õnnestunud. Avan e-maili varuvariandi.";
           mailFallback(payload);
+        } finally {
+          submitButton.disabled = false;
         }
       });
+      if (submitButton) {
+        submitButton.disabled = false;
+        form.querySelector("[data-form-email-option]")?.setAttribute("hidden", "");
+      }
     </script>
   </body>
 </html>
