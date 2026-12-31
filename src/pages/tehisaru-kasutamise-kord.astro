@@ -335,13 +335,22 @@ const schema = {
       })();
       const campaign = String(campaignTags.utm_campaign || "").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 60);
 
-      // Two sites share a campaign. Name only the exact link, never infer an earlier visit.
+      // Name only the exact tagged link, never infer an earlier visit or the reader's role.
       const referral = (() => {
-        if (campaignTags.utm_campaign !== "tehisaru-kord" || campaignTags.utm_medium !== "ristviide"
-          || new URLSearchParams(window.location.search).size !== 3) return "";
-        if (campaignTags.utm_source === "02ai.ee") return "Ristviide: 02ai.ee";
-        if (campaignTags.utm_source === "tehisarukoolitus.ee") return "Ristviide: tehisarukoolitus.ee";
-        return "";
+        const { utm_source, utm_medium, utm_campaign, utm_content = "" } = campaignTags;
+        if (utm_medium !== "ristviide" || new URLSearchParams(window.location.search).size !== (utm_content ? 4 : 3)) return "";
+        const link = [
+          ["02ai.ee", "tehisaru-kord", "", "02ai.ee"],
+          ["02ai.ee", "omanik-kord", "", "02ai.ee (omaniku leht)"],
+          ["02ai.ee", "tegevjuht-kord", "", "02ai.ee (tegevjuhi leht)"],
+          ["02ai.ee", "osakonnajuht-kord", "", "02ai.ee (osakonnajuhi leht)"],
+          ["02ai.ee", "juhtimine-kord", "", "02ai.ee (juhtimise leht)"],
+          ["02ai.ee", "tervishoid-kord", "", "02ai.ee (tervishoiu leht)"],
+          ["tehisarukoolitus.ee", "tehisaru-kord", "", "tehisarukoolitus.ee"],
+          ["tehisarukoolitus.ee", "tehisaru-kord", "blokk", "tehisarukoolitus.ee (võrdlus)"],
+          ["teekaart.ee", "tehisaru-kord", "lause", "teekaart.ee"]
+        ].find(([site, name, content]) => site === utm_source && name === utm_campaign && content === utm_content);
+        return link ? "Ristviide: " + link[3] : "";
       })();
 
       const buildSummary = (data) => {

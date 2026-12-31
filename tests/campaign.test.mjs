@@ -210,7 +210,7 @@ test('missing, unrelated, duplicate or additional tags never imply a known refer
     '', 'utm_campaign=tehisaru-kord', valid.slice(valid.indexOf('&') + 1),
     valid.replace('&utm_medium=ristviide', ''), valid.replace('&utm_campaign=tehisaru-kord', ''),
     valid.replace('02ai.ee', 'unknown.example'), valid.replace('ristviide', 'cpc'),
-    valid.replace('tehisaru-kord', 'tegevjuht-kord'),
+    valid.replace('tehisaru-kord', 'muu-kord'),
     ...valid.split('&').map(tag => valid + '&' + tag),
     valid + '&utm_source=tehisarukoolitus.ee', valid + '&utm_content=unknown',
     valid + '&utm_term=unknown', valid + '&fbclid=discard'
@@ -218,7 +218,7 @@ test('missing, unrelated, duplicate or additional tags never imply a known refer
     const page = visit(offer + '?' + tags, [], 'https://02ai.ee/teenused/');
     const summary = await page.submit();
     assert.doesNotMatch(summary, /Ristviide:|unknown|discard/, tags);
-    if (tags.includes('tegevjuht-kord')) assert.match(summary, /Kampaania: tegevjuht-kord$/);
+    if (tags.includes('muu-kord')) assert.match(summary, /Kampaania: muu-kord$/);
   }
 });
 
@@ -229,5 +229,37 @@ test('the offline email draft retains a known link and the inquiry but never cop
     assert.match(draft, /Tööriistad: Proov/);
     if (host === 'unknown.example') assert.doesNotMatch(draft, /Ristviide:|unknown.example/);
     else assert.ok(draft.endsWith('Ristviide: ' + host));
+  }
+});
+
+test('only the nine known link shapes match, including in an email draft', async () => {
+  const links = [
+    ['02ai.ee', 'tehisaru-kord', '', '02ai.ee'],
+    ['02ai.ee', 'omanik-kord', '', '02ai.ee (omaniku leht)'],
+    ['02ai.ee', 'tegevjuht-kord', '', '02ai.ee (tegevjuhi leht)'],
+    ['02ai.ee', 'osakonnajuht-kord', '', '02ai.ee (osakonnajuhi leht)'],
+    ['02ai.ee', 'juhtimine-kord', '', '02ai.ee (juhtimise leht)'],
+    ['02ai.ee', 'tervishoid-kord', '', '02ai.ee (tervishoiu leht)'],
+    ['tehisarukoolitus.ee', 'tehisaru-kord', '', 'tehisarukoolitus.ee'],
+    ['tehisarukoolitus.ee', 'tehisaru-kord', 'blokk', 'tehisarukoolitus.ee (võrdlus)'],
+    ['teekaart.ee', 'tehisaru-kord', 'lause', 'teekaart.ee']
+  ];
+  const values = i => new Set(links.map(row => row[i]));
+  for (const host of values(0)) for (const campaign of values(1)) for (const content of values(2)) {
+    const tags = new URLSearchParams({ utm_medium: 'ristviide', utm_source: host, utm_campaign: campaign });
+    if (content) tags.set('utm_content', content);
+    const expected = links.find(([h, c, t]) => h === host && c === campaign && t === content)?.[3];
+    for (const fallback of [false, true]) {
+      const body = await visit(offer + '?' + tags).submit({ fallback, tools: 'Proov' });
+      assert.match(body, /Tööriistad: Proov/);
+      if (!fallback) assert.ok(body.endsWith('Kampaania: ' + campaign));
+      const labels = body.split(/ · |\n/).filter(s => s.startsWith('Ristviide:'));
+      assert.deepEqual(labels, expected ? ['Ristviide: ' + expected] : [], String(tags));
+    }
+    if (expected && content) {
+      for (const extra of ['utm_content=' + content, 'utm_source=' + host, 'utm_term=extra']) {
+        assert.doesNotMatch(await visit(offer + '?' + tags + '&' + extra).submit(), /Ristviide:/);
+      }
+    }
   }
 });
