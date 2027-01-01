@@ -229,6 +229,11 @@ export default async function handler(req, res) {
   res.setHeader('content-type', 'application/json; charset=utf-8');
   if (req.method !== 'POST') { res.status(405).json({ message: 'Method not allowed' }); return; }
 
+  // Use one server reading for the timing check and every POST reply.
+  // Never distinguish a silent drop from an accepted request in the reply.
+  const checkedAt = Date.now();
+  res.setHeader('cache-control', 'no-store');
+  res.setHeader('x-form-time', String(checkedAt));
   const body = await readBody(req);
   if (!body || typeof body !== 'object') { res.status(400).json({ message: 'Vigane päring.' }); return; }
 
@@ -241,8 +246,8 @@ export default async function handler(req, res) {
   // Spam traps run before validation so a bot cannot probe the 400 messages.
   // GDPR erasure requests are exempt (fail-closed branch below, no form).
   if (body.kind !== 'account_delete' && body.kind !== 'erasure') {
-    const reason = spamReason(body);
-    if (reason === 'stale' && body.form_ts <= Date.now()) {
+    const reason = spamReason(body, checkedAt);
+    if (reason === 'stale' && body.form_ts <= checkedAt) {
       console.log(`subscribe: rejected reason=stale_visible site=${sourceSite}`);
       res.status(400).json({ code: 'form_stale', message: FORM_STALE_MESSAGE });
       return;

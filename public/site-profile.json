@@ -21,6 +21,12 @@
       "delivery": "1 tööpäev"
     },
     {
+      "name": "Tehisaru kasutamise kord ja tööriistade register",
+      "price_eur": 2900,
+      "vat": "not included",
+      "delivery": "Kord ja register valmivad kuni 10 tööpäevaga. Hinnas on ka tunnine teavitus töötajatele, kaks koolitust meeskonnale ja üheleheline vastus kliendile."
+    },
+    {
       "name": "Väike digitaliseerimise plaan",
       "from_price_eur": 390,
       "vat": "not included"

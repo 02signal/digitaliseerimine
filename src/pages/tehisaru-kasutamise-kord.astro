@@ -1,5 +1,7 @@
 ---
+import { MIN_FILL_MS, MAX_FILL_MS } from "../../api/subscribe.js";
 import Analytics from "../components/Analytics.astro";
+import InquiryReceipt from "../components/InquiryReceipt.astro";
 import Turnstile from "../components/Turnstile.astro";
 import Footer from "../components/Footer.astro";
 import "../styles/global.css";
@@ -22,7 +24,7 @@ const faq = [
   {
     id: "kui-kaua-korra-koostamine-aega-votab",
     q: "Kui kaua tehisaru kasutamise korra koostamine aega võtab?",
-    a: "Meie töö võtab kuni 10 tööpäeva. Kord on kuni 4 lehekülge lihtsas keeles, lisaks tunnine teavitus töötajatele."
+    a: "Kord ja register valmivad kuni 10 tööpäevaga. Korra pikkus on kuni 4 lehekülge. Hind sisaldab ka tunnist teavitust ja kaht koolitust meeskonnale."
   },
   {
     id: "kas-kord-asendab-oigusnou-voi-auditit",
@@ -44,7 +46,7 @@ const schema = {
       inLanguage: "et",
       isPartOf: { "@id": WEBSITE_ID },
       publisher: { "@id": ORG_ID },
-      dateModified: "2026-12-18",
+      dateModified: "2026-12-31",
       breadcrumb: { "@id": `${pageUrl}#breadcrumb` },
       mainEntity: { "@id": serviceId }
     },
@@ -63,7 +65,7 @@ const schema = {
       name: "Tehisaru kasutamise kord ja tööriistade register",
       serviceType: "Tehisaru kasutamise kord ja tööriistade register",
       description:
-        "Lühike kord (kuni 4 lk), kolm andmeklassi, tööriistade register, tunnine teavitus töötajatele ja üheleheline vastus kliendile. Töö võtab kuni 10 tööpäeva.",
+        "Lühike kord (kuni 4 lk), kolm andmeklassi, tööriistade register, tunnine teavitus töötajatele, kaks koolitust meeskonnale ja üheleheline vastus kliendile. Kord ja register valmivad kuni 10 tööpäevaga.",
       provider: { "@id": ORG_ID },
       areaServed: { "@type": "Country", name: "Eesti" },
       audience: {
@@ -99,11 +101,19 @@ const schema = {
     />
     <link rel="canonical" href={pageUrl} />
     <meta property="og:title" content={pageName} />
-    <meta property="og:description" content="Töötajad teavad, mida tohib. Juht teab, mis tööriistad on kasutusel. Küsige näidist." />
+    <meta property="og:description" content="Kas kliendikirja võib tehisarusse kopeerida? Vaadake näidet. Kord, register ja kaks koolitust maksavad 2 900 € + käibemaks." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={pageUrl} />
     <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />
     <Analytics />
+    <style is:global>
+      /* Keep the target visible below the sticky navigation. */
+      #naide { scroll-margin-top: 5rem; }
+      @media (max-width: 840px) {
+        #naide { scroll-margin-top: 10rem; }
+        #vorm { scroll-margin-top: 5rem; }
+      }
+    </style>
   </head>
   <body data-leht-kood="tehisaru_kord">
     <header class="topbar">
@@ -122,17 +132,19 @@ const schema = {
         <div class="section-inner article">
           <span class="kicker">Tehisaru, tehisintellekt, AI</span>
           <h1>Tehisaru kasutamise kord ja tööriistade register teie ettevõttele</h1>
-          <p class="lead">Töötajad teavad, mida tohib. Juht teab, mis tööriistad on kasutusel. Meie töö võtab kuni 10 tööpäeva.</p>
+          <p class="lead">Kord ja register valmivad kuni 10 tööpäevaga. Hind koos kahe koolitusega on 2 900 € + käibemaks.</p>
           <div class="inline-actions">
-            <a class="btn btn-primary" href="#vorm" data-track-event="cta_click" data-track-label="tehisaru_hero_naidis">Küsi näidist ja pakkumist</a>
+            <a class="btn btn-primary" href="#naide" data-track-event="cta_click" data-track-label="tehisaru_kliendikirja_naide">Vaata kliendikirja näidet</a>
+            <a class="btn btn-light" href="#vorm" data-track-event="cta_click" data-track-label="tehisaru_hero_naidis">Küsi näidist ja pakkumist</a>
           </div>
 
-          <h2>Mure</h2>
-          <p>
-            Töötajad kasutavad ChatGPT-d ja teisi tehisintellekti tööriistu juba täna.
-            Kliendiandmed, lepingud ja isikuandmed võivad sattuda tööriista, mida keegi ei ole üle vaadanud.
-            Juht ei tea, mis tööriistad on kasutusel, ja töötajad ei tea, mida nad tohivad.
-          </p>
+          <h2 id="naide">Kas töötaja võib kliendikirja tehisarusse kopeerida?</h2>
+          <p>Väljamõeldud näide. Klient küsib, kas ta saab kauba päev varem ja kas tema soodustus kehtib.</p>
+          <ol>
+            <li><strong>Kiri jääb kliendisüsteemi.</strong> Ainult nime kustutamisest ei piisa. Kirjas on ka tellimuse number ja kokkulepitud soodustus.</li>
+            <li><strong>Lubatud tekstiabiline saab üldise ülesande.</strong> „Kirjuta lühike vastus. Ütle, et kontrollime hinda ja tarneaega. Ära luba muudatust ega kinnita soodustust.“</li>
+            <li><strong>Teenindaja kontrollib tellimust ja lepingut.</strong> Ta täiendab vastust kliendisüsteemis ja saadab kirja ise.</li>
+          </ol>
 
           <h2>Mida saate</h2>
           <ul class="check">
@@ -141,16 +153,16 @@ const schema = {
               (mida tohib tööriista panna ja mida mitte) ja kes otsustab uue tööriista üle;
             </li>
             <li>tööriistade register: mis on kasutusel, milleks, milliste andmetega ja kes vastutab;</li>
-            <li>tunnine teavitus töötajatele;</li>
+            <li>tunnine teavitus töötajatele ja kaks koolitust meeskonnale teie tööolukordade põhjal</li>
             <li>üheleheline vastus kliendile või partnerile, kes küsib, kuidas te tehisaru kasutate.</li>
           </ul>
           <p>
-            Kui töötajad vajavad põhjalikumat koolitust, on selleks
+            Kui vajate ainult algajate koolitust, vaadake kursust
             <a href="https://www.ettevotluskeskus.ee/koolitused/ai-alused/veebis/et/?utm_source=digitaliseerimine.ee&amp;utm_medium=ristviide&amp;utm_campaign=tehisaru-kord&amp;utm_content=lause" rel="noopener" data-track-event="partner_site_click" data-track-label="tehisaru_link_koolitus_tehisaru_alused">tehisaru alused</a>.
           </p>
 
           <h2>Hind</h2>
-          <p><strong>Kord, register ja kaks koolitust meeskonnale: 2 900 € + käibemaks.</strong> Kindel hind; kord ja register valmivad kuni 10 tööpäevaga.</p>
+          <p><strong>Kord, register ja kaks koolitust meeskonnale maksavad 2 900 € + käibemaks.</strong> See on ühekordne tasu.</p>
           <p>Töö on valmis, kui olete tulemuse vastu võtnud. 14 päeva jooksul parandame tasuta, mis ei vasta kokkulepitule.</p>
 
           <h2>Mida ütleb EL tehisaru määrus</h2>
@@ -212,7 +224,7 @@ const schema = {
           </div>
 
           <div class="lead-card">
-            <form id="lead-form" data-site-lead-form data-form-name="digitaliseerimine_tehisaru_kord" data-source-site="digitaliseerimine.ee">
+            <form id="lead-form" method="post" data-site-lead-form data-form-name="digitaliseerimine_tehisaru_kord" data-source-site="digitaliseerimine.ee">
               <input type="text" name="website" autocomplete="off" tabindex="-1" style="position:absolute;left:-9999px" aria-hidden="true" />
               <Turnstile />
               <div class="form-grid">
@@ -221,9 +233,18 @@ const schema = {
                   <input id="company" name="company" autocomplete="organization" required />
                 </div>
                 <div class="field">
-                  <label for="employees">Töötajate arv *</label>
-                  <select id="employees" name="employees" required>
-                    <option value="">Valige</option>
+                  <label for="email">E-post *</label>
+                  <input id="email" name="email" type="email" autocomplete="email" required placeholder="teie@ettevote.ee" />
+                </div>
+                <div class="field full">
+                  <label for="question">Millisele küsimusele soovite vastust?</label>
+                  <span class="form-note" id="question-help">Võite selle välja vahele jätta. Palun ärge lisage kliendiandmeid ega ärisaladusi.</span>
+                  <textarea id="question" name="question" rows="3" aria-describedby="question-help summary-limit" placeholder="Kas võime kliendi kirja kokkuvõtteks kasutada tehisaru?"></textarea>
+                </div>
+                <div class="field">
+                  <label for="employees">Töötajate arv (valikuline)</label>
+                  <select id="employees" name="employees">
+                    <option value="">Jätan vahele</option>
                     <option>alla 20</option>
                     <option>20-49</option>
                     <option>50-100</option>
@@ -231,9 +252,9 @@ const schema = {
                   </select>
                 </div>
                 <div class="field">
-                  <label for="role">Roll ettevõttes *</label>
-                  <select id="role" name="role" required>
-                    <option value="">Valige</option>
+                  <label for="role">Roll ettevõttes (valikuline)</label>
+                  <select id="role" name="role">
+                    <option value="">Jätan vahele</option>
                     <option>Juhatuse liige</option>
                     <option>Omanik</option>
                     <option>IT-juht</option>
@@ -241,29 +262,30 @@ const schema = {
                     <option>Muu</option>
                   </select>
                 </div>
-                <div class="field">
-                  <label for="email">E-post *</label>
-                  <input id="email" name="email" type="email" autocomplete="email" required placeholder="teie@ettevote.ee" />
-                </div>
                 <div class="field full">
                   <label for="tools">Millised tehisaru tööriistad on juba kasutusel?</label>
-                  <input id="tools" name="tools" maxlength="120" placeholder="Näiteks: ChatGPT, Copilot" />
+                  <input id="tools" name="tools" aria-describedby="summary-limit" placeholder="Näiteks: ChatGPT, Copilot" />
                 </div>
                 <div class="field full">
                   <label for="phone">Telefon, ainult kui soovite kõnet</label>
                   <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="30" />
                 </div>
               </div>
+              <p class="form-note" id="summary-limit">Kokkuvõttesse mahub 600 märki. Arvesse lähevad ka valikud ja väljade nimetused. Sõsarbrändi viite lisame ainult siis, kui see mahub. <span id="summary-count"></span></p>
               <label class="consent">
                 <input type="checkbox" name="consent" required />
                 <span>Nõustun, et Ettevõtluskeskus OÜ kasutab neid andmeid minu päringule vastamiseks.</span>
               </label>
-              <button class="btn btn-primary" type="submit">Saada päring</button>
+              <p class="form-note"><a href="/privaatsus/" target="_blank" rel="noopener noreferrer">Privaatsusteade (avaneb uuel vahelehel)</a></p>
+              <p class="form-note" data-form-email-option>
+                Kui saatmisnupp ei tööta, kirjutage <a href={emailHref} data-track-event="email_click" data-track-label="form_email_option">info@02signal.ai</a>.
+              </p>
+              <button class="btn btn-primary" aria-describedby="form-status" type="submit" disabled>Saada päring</button>
+              <p class="status-text" id="form-status" role="status" aria-live="polite" aria-atomic="true"></p>
+              <InquiryReceipt service="Tehisaru kasutamise kord" />
               <p class="form-note">
                 Kontaktandmeid ei müüda ega anta kolmandatele osapooltele.
-                Vaata ka <a href="/privaatsus/">privaatsust</a>.
               </p>
-              <p class="status-text" id="form-status" aria-live="polite"></p>
             </form>
           </div>
         </div>
@@ -272,126 +294,218 @@ const schema = {
 
     <Footer label="tehisaru kasutamise kord" />
 
-    <script is:inline define:vars={{ emailHref }}>
+    <script is:inline define:vars={{ MIN_FILL_MS, MAX_FILL_MS, emailHref }}>
       const form = document.querySelector("#lead-form");
       // Page load time, sent to the server as a timing trap (see api/subscribe.js).
       let formLoadedAt = Date.now();
+      let lastWait = null;
+      let serverStart = null;
+      let retryTick = null;
+      const elapsed = () => retryTick === null
+        ? Date.now() - formLoadedAt
+        : window.performance.now() - retryTick;
+      // Use the server's own timestamp for a retry, but wait a full interval
+      // from receipt. Network latency must not count towards this wait.
+      const startInterval = (sample = null) => {
+        formLoadedAt = Date.now();
+        lastWait = null;
+        serverStart = sample;
+        retryTick = sample !== null && typeof window.performance?.now === "function" ? window.performance.now() : null;
+      };
+      // Only the announcement is delayed. Never submit automatically.
+      const askAgain = (reason) => {
+        if (lastWait === formLoadedAt) return;
+        const started = formLoadedAt;
+        lastWait = started;
+        const message = (reason === "stale" ? "Vorm oli liiga kaua avatud. " : "Päring on veel saatmata. ") +
+          "Teie vastused on alles. Palun oodake hetk.";
+        statusEl.textContent = message;
+        statusEl.scrollIntoView?.({ block: "center", behavior: "instant" });
+        window.setTimeout?.(() => {
+          if (started === formLoadedAt && statusEl.textContent === message) {
+            statusEl.textContent = "Vorm on valmis. Saatmiseks vajutage uuesti nuppu „" + submitButton.textContent.trim() + "“.";
+          }
+        }, Math.max(0, MIN_FILL_MS - elapsed()));
+        track("lead_form_error", { form_name: FORM_NAME, reason });
+      };
       const statusEl = document.querySelector("#form-status");
       const FORM_NAME = form?.getAttribute("data-form-name") || "digitaliseerimine_tehisaru_kord";
       const PAGE_TAG = "tehisaru-kasutamise-kord";
 
       const track = (eventName, params = {}) => {
-        if (typeof window.digitaliseerimineTrack === "function") {
-          window.digitaliseerimineTrack(eventName, { form_name: FORM_NAME, ...params });
-        }
+        try { window.digitaliseerimineTrack?.(eventName, { form_name: FORM_NAME, ...params }); } catch { /* Measurement is optional. */ }
       };
 
       // utm_campaign goes into the request text only as a short, plain token
       // (no personal data; letters, digits, dash, underscore, dot).
-      const campaignTag = () => {
-        const attribution = typeof window.digitaliseerimineGetAttribution === "function" ? window.digitaliseerimineGetAttribution() : {};
-        return String(attribution.utm_campaign || "").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 60);
-      };
+      const campaignTags = (() => {
+        try { return window.digitaliseerimineGetAttribution?.() || {}; } catch { return {}; }
+      })();
+      const campaign = String(campaignTags.utm_campaign || "").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 60);
 
-      const buildSummary = (data) => {
-        const tail = [`Leht: ${PAGE_TAG}`, campaignTag() && `Kampaania: ${campaignTag()}`]
-          .filter(Boolean)
-          .join(" · ");
-        const head = [
+      // Name only the exact tagged link, never infer an earlier visit or the reader's role.
+      const referral = (() => {
+        const { utm_source, utm_medium, utm_campaign, utm_content = "" } = campaignTags;
+        if (utm_medium !== "ristviide" || new URLSearchParams(window.location.search).size !== (utm_content ? 4 : 3)) return "";
+        const link = [
+          ["02ai.ee", "tehisaru-kord", "", "02ai.ee"],
+          ["02ai.ee", "omanik-kord", "", "02ai.ee (omaniku leht)"],
+          ["02ai.ee", "tegevjuht-kord", "", "02ai.ee (tegevjuhi leht)"],
+          ["02ai.ee", "osakonnajuht-kord", "", "02ai.ee (osakonnajuhi leht)"],
+          ["02ai.ee", "juhtimine-kord", "", "02ai.ee (juhtimise leht)"],
+          ["02ai.ee", "tervishoid-kord", "", "02ai.ee (tervishoiu leht)"],
+          ["tehisarukoolitus.ee", "tehisaru-kord", "", "tehisarukoolitus.ee"],
+          ["tehisarukoolitus.ee", "tehisaru-kord", "blokk", "tehisarukoolitus.ee (võrdlus)"],
+          ["teekaart.ee", "tehisaru-kord", "lause", "teekaart.ee"]
+        ].find(([site, name, content]) => site === utm_source && name === utm_campaign && content === utm_content);
+        return link ? "Ristviide: " + link[3] : "";
+      })();
+
+      // A partner link must not take space away from the visitor's own question.
+      const linked = campaignTags.utm_medium === "ristviide";
+      const buildSummary = (data, capacity = false) => {
+        const content = [
           "Tehisaru kord ja register",
-          data.phone && `Telefon: ${data.phone.slice(0, 30)}`,
-          `Töötajaid: ${data.employees}`,
-          `Roll: ${data.role}`,
-          data.tools && `Tööriistad: ${data.tools.slice(0, 120)}`
-        ]
-          .filter(Boolean)
-          .join(" · ");
-        // The tail is short and must survive the 600-character cap.
-        return `${head.slice(0, 600 - tail.length - 3)} · ${tail}`;
+          data.phone && `Telefon: ${data.phone}`,
+          data.question && `Soov: ${data.question}`,
+          data.employees && `Töötajaid: ${data.employees}`,
+          data.role && `Roll: ${data.role}`,
+          data.tools && `Tööriistad: ${data.tools}`,
+          `Leht: ${PAGE_TAG}`
+        ].filter(Boolean).join(" · ");
+        const tag = campaign && `Kampaania: ${campaign}`;
+        const full = [content, referral, tag].filter(Boolean).join(" · ");
+        if (!linked) return full;
+        if (capacity) return content;
+        if (full.length <= summaryLimit) return full;
+        const shorter = [content, tag].filter(Boolean).join(" · ");
+        return shorter.length <= summaryLimit ? shorter : content;
       };
 
-      const mailFallback = (data) => {
-        const body = encodeURIComponent(
-          [
-            "Digitaliseerimine.ee tehisaru kasutamise kord ja register",
-            "",
-            `Ettevõte: ${data.company}`,
-            `Töötajaid: ${data.employees}`,
-            `Roll: ${data.role}`,
-            `E-post: ${data.email}`,
-            `Telefon: ${data.phone || "-"}`,
-            `Tööriistad: ${data.tools || "-"}`,
-            `Leht: ${PAGE_TAG}`
-          ].join("\n")
-        );
-        window.location.href = `${emailHref}&body=${body}`;
+      const submitButton = form?.querySelector('button[type="submit"]');
+      // Never persist unresolved submissions. Only actual contact or inquiry
+      // edits can distinguish a new request, not the checkbox or hidden fields.
+      const requestFields = ["company", "employees", "role", "email", "phone", "question", "tools"];
+      const readData = (fields) => Object.fromEntries(requestFields.map(key => [
+        key, String(fields.get(key) || "").trim().replace(/[\r\n\t]+/g, " ")
+      ]));
+      const summaryCount = form?.querySelector("#summary-count");
+      const summaryLimit = 600;
+      const requestKey = (fields) => JSON.stringify(requestFields.map(key => {
+        const value = String(fields.get(key) || "").replace(/\s+/gu, "");
+        return key === "email" ? value.toLowerCase() : value;
+      }));
+      const receipt = form && window.createInquiryReceipt({
+        form, button: submitButton, status: statusEl,
+        key: () => requestKey(new FormData(form)),
+        problem: reason => track("lead_form_error", { form_name: FORM_NAME, reason })
+      });
+      const updateCount = (fields) => {
+        if (!summaryCount) return;
+        const left = summaryLimit - buildSummary(readData(fields), true).length;
+        summaryCount.textContent = left < 0
+          ? `Lühendage teksti vähemalt ${-left} märgi võrra.`
+          : `Vabu märke on veel ${left}.`;
       };
-
+      const syncSubmit = () => {
+        updateCount(new FormData(form));
+        receipt.sync();
+      };
+      form?.addEventListener("input", syncSubmit);
+      form?.addEventListener("change", syncSubmit);
       form?.addEventListener("submit", async (event) => {
         event.preventDefault();
+        if (!submitButton || submitButton.disabled) return;
         const formData = new FormData(form);
-        if (formData.get("website")) return;
-        // Server drops anything sent < 3 s or > 24 h after load.
-        if (Date.now() - formLoadedAt > 20 * 60 * 60 * 1000) {
-          statusEl.textContent = "Vorm oli liiga kaua lahti. Vajutage uuesti „Saada“, teie andmed on alles.";
-          // Typed data stays. 4 s back, so an immediate second press is not taken for a robot (< 3 s).
-          formLoadedAt = Date.now() - 4000;
+        if (formData.get("website") || !formData.get("consent")) return;
+        // Do not send early or replay on a timer. Keep the form and require a new action.
+        const key = requestKey(formData);
+        const age = elapsed();
+        if (age < 0 || age > 20 * 60 * 60 * 1000) {
+          startInterval();
+          askAgain("stale");
+          return;
+        }
+        if (age < MIN_FILL_MS) {
+          askAgain("early");
           return;
         }
 
-        const get = (key) => String(formData.get(key) || "").trim();
-        const data = {
-          company: get("company"),
-          employees: get("employees"),
-          role: get("role"),
-          email: get("email"),
-          tools: get("tools"),
-          phone: get("phone")
-        };
+        const data = readData(formData);
+        // Keep the text editable if the receiver would strip part of it.
+        const unsupported = ["question", "tools"].find(key => /@|https?:\/\/|[<>]/i.test(data[key]));
+        if (unsupported) {
+          statusEl.textContent = "Palun eemaldage tekstist veebiaadressid ning märgid @, < ja > või kirjutage info@02signal.ai. Teie tekst on alles.";
+          form.querySelector("#" + unsupported)?.focus?.();
+          return;
+        }
+        const summary = buildSummary(data);
+        if (summary.length > summaryLimit) {
+          statusEl.textContent = `Palun lühendage teksti vähemalt ${summary.length - summaryLimit} märgi võrra või saatke pikem kiri aadressile info@02signal.ai. Teie andmed on vormis alles.`;
+          return;
+        }
 
-        track("lead_form_submit_attempt", { company_size: data.employees });
+        const size = data.employees ? { company_size: data.employees } : {};
+        if (!receipt.begin()) return;
+        track("lead_form_submit_attempt", size);
+        const submissionStart = serverStart ?? formLoadedAt;
         statusEl.textContent = "Saadan...";
 
         try {
           const response = await fetch("/api/subscribe", {
             method: "POST",
+            ...(typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? { signal: AbortSignal.timeout(25000) } : {}),
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               kind: "b2b_inquiry",
               email: data.email,
               topic: "projekt",
               company_name: data.company,
-              request_summary: buildSummary(data),
+              request_summary: summary,
               source_site: "funnel_digitaliseerimine",
               website: String(formData.get("website") || ""),
-              form_ts: formLoadedAt,
+              form_ts: submissionStart,
               cf_turnstile_response: String(formData.get("cf-turnstile-response") || "")
             })
           });
           const responseBody = await response.json().catch(() => null);
-          window.turnstile?.reset(); // token is single-use; fetch a fresh one for any retry
+          const stamp = response.headers?.get?.("x-form-time");
+          const sample = /^[1-9]\d{12}$/.test(stamp || "") ? Number(stamp) : null;
           if (response.status === 400 && responseBody?.code === "form_stale") {
-            // Form was open over 24 h: show the server text, keep the typed data, fresh timestamp.
-            statusEl.textContent = responseBody.message || "Vorm oli liiga kaua lahti. Vajutage uuesti „Saada“, teie andmed on alles.";
-            // Typed data stays. 4 s back, so an immediate second press is not taken for a robot (< 3 s).
-            formLoadedAt = Date.now() - 4000;
+            startInterval(sample);
+            askAgain("stale");
             return;
           }
-          if (response.status === 429) {
-            statusEl.textContent = "Korraga tuli liiga palju päringuid. Palun proovi mõne minuti pärast uuesti.";
-            return;
-          }
-          if (!response.ok || !responseBody?.ok) throw new Error(`capture failed: ${response.status}`);
+          if (!receipt.check(response, responseBody, key)) return;
 
-          track("lead_form_submit", { submit_mode: "amos", company_size: data.employees });
+          // A 200 alone does not establish that the timing check passed.
+          if (sample === null || sample - submissionStart > MAX_FILL_MS) {
+            receipt.hold(key, "time_unknown");
+            return;
+          }
+          if (sample - submissionStart < MIN_FILL_MS) {
+            startInterval(sample);
+            askAgain("time_retry");
+            return;
+          }
+          track("lead_form_submit", { submit_mode: "amos", ...size });
           form.reset();
-          statusEl.textContent = "Aitäh. Päring on käes. Vastame ühe tööpäeva jooksul.";
+          startInterval();
+          statusEl.textContent = "Aitäh, päring on teele pandud. Vastame ühe tööpäeva jooksul.";
         } catch {
-          // No lead_form_submit here: mailto is only a fallback, not a confirmed submission.
-          statusEl.textContent = "Automaatne saatmine ei õnnestunud. Avan e-maili varuvariandi.";
-          mailFallback(data);
+          receipt.hold(key);
+        } finally {
+          try { window.turnstile?.reset(); } catch { /* Optional, independent of delivery. */ }
+          receipt.finish();
+          syncSubmit();
         }
       });
+      if (submitButton) {
+        updateCount(new FormData(form));
+        submitButton.disabled = false;
+        form.querySelector("[data-form-email-option]")?.setAttribute("hidden", "");
+        syncSubmit();
+      }
     </script>
   </body>
 </html>

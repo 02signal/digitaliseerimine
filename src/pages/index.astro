@@ -1,5 +1,7 @@
 ---
+import { MIN_FILL_MS, MAX_FILL_MS } from "../../api/subscribe.js";
 import Analytics from "../components/Analytics.astro";
+import InquiryReceipt from "../components/InquiryReceipt.astro";
 import Turnstile from "../components/Turnstile.astro";
 import Footer from "../components/Footer.astro";
 import "../styles/global.css";
@@ -188,22 +190,22 @@ const schema = {
             <div class="tool-fields">
               <label>
                 <span>Mitu korda nädalas seda tehakse?</span>
-                <input type="number" min="1" max="500" value="10" data-manual-input="weeklyCount" />
+                <input type="number" min="1" max="500" placeholder="Näiteks 10" data-manual-input="weeklyCount" />
               </label>
               <label>
                 <span>Mitu minutit üks kord võtab?</span>
-                <input type="number" min="1" max="480" value="15" data-manual-input="minutesPerTask" />
+                <input type="number" min="1" max="480" placeholder="Näiteks 15" data-manual-input="minutesPerTask" />
               </label>
               <label>
                 <span>Kui palju maksab üks töötund?</span>
-                <input type="number" min="5" max="120" value="20" data-manual-input="hourlyCost" />
+                <input type="number" min="5" max="120" placeholder="Näiteks 20" data-manual-input="hourlyCost" />
               </label>
             </div>
             <button class="btn btn-primary" type="button" data-manual-calculate>Arvuta ligikaudne kadu</button>
-            <div class="tool-result" data-manual-result>
+            <div class="tool-result" data-manual-result role="status" aria-live="polite">
               <span class="tag">Näidis</span>
-              <h3>Umbes 11 tundi kuus</h3>
-              <p>See teeb ligikaudu 220 € kuus. Kui töö on tüütu ja kordub iga nädal, tasub see rahulikult üle vaadata.</p>
+              <h3>10 korda nädalas, 15 minutit korraga</h3>
+              <p>Kui tund maksab 20 €, siis kuus kulub ligikaudu 216,50 €. Kui töö on tüütu ja kordub iga nädal, tasub see rahulikult üle vaadata.</p>
             </div>
             <div class="inline-actions">
               <a class="btn btn-light" href="#kontakt" data-track-event="cta_click" data-track-label="manual_cost_contact">Küsin selle töö kohta</a>
@@ -380,7 +382,7 @@ const schema = {
           </div>
 
           <div class="lead-card">
-            <form id="lead-form" data-site-lead-form data-source-site="digitaliseerimine.ee">
+            <form id="lead-form" method="post" data-site-lead-form data-source-site="digitaliseerimine.ee">
               <input type="text" name="website" autocomplete="off" tabindex="-1" style="position:absolute;left:-9999px" aria-hidden="true" />
               <Turnstile />
               <div class="form-grid">
@@ -431,6 +433,7 @@ const schema = {
                 <div class="field full">
                   <label for="support">Kas soovite ka toetuse võimaluse kontrolli?</label>
                   <select id="support" name="support">
+                    <option value="">Jätan vahele</option>
                     <option>Jah, kui see võib sobida</option>
                     <option>Praegu mitte, tahan ainult töö korda saada</option>
                     <option>Ei tea</option>
@@ -441,9 +444,14 @@ const schema = {
                 <input type="checkbox" name="consent" required />
                 <span>Nõustun, et Ettevõtluskeskus OÜ kasutab neid andmeid minu päringule vastamiseks.</span>
               </label>
-              <button class="btn btn-primary" type="submit">Saada päring</button>
+              <p class="form-note"><a href="/privaatsus/" target="_blank" rel="noopener noreferrer">Privaatsusteade (avaneb uuel vahelehel)</a></p>
+              <p class="form-note" data-form-email-option>
+                Kui saatmisnupp ei tööta, kirjutage <a href={emailHref} data-track-event="email_click" data-track-label="form_email_option">info@02signal.ai</a>.
+              </p>
+              <button class="btn btn-primary" aria-describedby="form-status" type="submit" disabled>Saada päring</button>
+              <p class="status-text" id="form-status" role="status" aria-live="polite" aria-atomic="true"></p>
+              <InquiryReceipt service="Esimese töö soovitus" />
               <p class="form-note">Vastame ühe tööpäeva jooksul. Kontaktandmeid ei müüda ega anta kolmandatele osapooltele.</p>
-              <p class="status-text" id="form-status" aria-live="polite"></p>
             </form>
           </div>
         </div>
@@ -452,57 +460,12 @@ const schema = {
 
     <Footer />
 
-    <script is:inline define:vars={{ emailHref }}>
+    <script is:inline define:vars={{ MIN_FILL_MS, MAX_FILL_MS, emailHref }}>
       const form = document.querySelector("#lead-form");
       const statusEl = document.querySelector("#form-status");
 
-      const getAttribution = () => {
-        if (typeof window.digitaliseerimineGetAttribution === "function") {
-          return window.digitaliseerimineGetAttribution();
-        }
-        return {};
-      };
-
-      const getLastCta = () => {
-        if (typeof window.digitaliseerimineGetLastCta === "function") {
-          return window.digitaliseerimineGetLastCta();
-        }
-        return {};
-      };
-
       const track = (eventName, params = {}) => {
-        if (typeof window.digitaliseerimineTrack === "function") {
-          window.digitaliseerimineTrack(eventName, params);
-        }
-      };
-
-      const toPlainText = (payload) => {
-        return [
-          "Digitaliseerimine.ee päring",
-          "",
-          `Ettevõte: ${payload.company}`,
-          `Nimi: ${payload.name}`,
-          `E-mail: ${payload.email}`,
-          `Telefon: ${payload.phone || "-"}`,
-          `Suurus: ${payload.size || "-"}`,
-          `Sagedus: ${payload.frequency || "-"}`,
-          `Kus info liigub: ${payload.systems || "-"}`,
-          `Toetuse kontroll: ${payload.support || "-"}`,
-          "",
-          "Töö kirjeldus:",
-          payload.problem,
-          "",
-          "Attribution:",
-          `Landing: ${payload.attribution?.landingPage || "-"}`,
-          `UTM source: ${payload.attribution?.utm_source || "-"}`,
-          `UTM campaign: ${payload.attribution?.utm_campaign || "-"}`,
-          `Last CTA: ${payload.lastCta?.cta_label || "-"}`
-        ].join("\n");
-      };
-
-      const mailFallback = (payload) => {
-        const body = encodeURIComponent(toPlainText(payload));
-        window.location.href = `${emailHref}&body=${body}`;
+        try { window.digitaliseerimineTrack?.(eventName, params); } catch { /* Measurement is optional. */ }
       };
 
       const costTool = document.querySelector("[data-manual-cost-tool]");
@@ -512,8 +475,7 @@ const schema = {
 
       const numberValue = (name) => {
         const input = document.querySelector(`[data-manual-input="${name}"]`);
-        const value = Number(input?.value || 0);
-        return Number.isFinite(value) ? value : 0;
+        return input?.value && input.validity.valid ? input.valueAsNumber : null;
       };
 
       const classifyManualCost = (monthlyHours, monthlyCost) => {
@@ -523,6 +485,7 @@ const schema = {
       };
 
       costTool?.addEventListener("input", () => {
+        if (resultBox) resultBox.textContent = "Uue tulemuse saamiseks vajutage „Arvuta ligikaudne kadu“.";
         if (costToolStarted) return;
         costToolStarted = true;
         track("tool_start", {
@@ -532,11 +495,19 @@ const schema = {
       });
 
       calculateButton?.addEventListener("click", () => {
-        const weeklyCount = Math.max(1, numberValue("weeklyCount"));
-        const minutesPerTask = Math.max(1, numberValue("minutesPerTask"));
-        const hourlyCost = Math.max(1, numberValue("hourlyCost"));
-        const monthlyHours = Math.round((weeklyCount * minutesPerTask * 4.33) / 60);
-        const monthlyCost = Math.round(monthlyHours * hourlyCost);
+        const weeklyCount = numberValue("weeklyCount");
+        const minutesPerTask = numberValue("minutesPerTask");
+        const hourlyCost = numberValue("hourlyCost");
+        if ([weeklyCount, minutesPerTask, hourlyCost].some(value => !Number.isFinite(value))) {
+          if (resultBox) resultBox.textContent = "Arvutuseks täitke kõik kolm välja. Küsimuse saate saata ka arvutuseta.";
+          const invalid = Array.from(costTool.querySelectorAll("[data-manual-input]")).find(input => !input.value || !input.validity.valid);
+          invalid?.focus();
+          invalid?.reportValidity();
+          return;
+        }
+        const rawHours = weeklyCount * minutesPerTask * 4.33 / 60;
+        const monthlyHours = Math.round(rawHours * 100) / 100;
+        const monthlyCost = Math.round(rawHours * hourlyCost * 100) / 100;
         const resultTier = classifyManualCost(monthlyHours, monthlyCost);
 
         const title = resultTier === "tugev"
@@ -553,15 +524,13 @@ const schema = {
         if (resultBox) {
           resultBox.innerHTML = `
             <span class="tag">${title}</span>
-            <h3>Umbes ${monthlyHours} tundi kuus</h3>
+            <h3>Umbes ${monthlyHours.toLocaleString("et-EE")} tundi kuus</h3>
             <p>Ligikaudne kulu on ${monthlyCost.toLocaleString("et-EE")} € kuus. ${recommendation}</p>
           `;
         }
 
         track("tool_completed", {
           tool_name: "manual_work_cost_calculator",
-          monthly_hours: monthlyHours,
-          monthly_cost: monthlyCost,
           result_tier: resultTier,
           source_site: "digitaliseerimine.ee"
         });
@@ -570,14 +539,13 @@ const schema = {
           track("result_high_intent", {
             tool_name: "manual_work_cost_calculator",
             result_tier: resultTier,
-            monthly_cost: monthlyCost,
             source_site: "digitaliseerimine.ee"
           });
         }
       });
 
       // Form answers that go into request_summary of the AMOS b2b_inquiry
-      // (amos-ops#2416), so CS sees the need in the notice. Clipped to 600 server-side.
+      // (amos-ops#2416), so CS sees the need in the notice. Check the full summary before sending.
       const toAmosOutcomes = (payload) => [
         payload.size ? `Ettevõtte suurus: ${payload.size}` : null,
         payload.frequency ? `Sagedus: ${payload.frequency}` : null,
@@ -587,18 +555,71 @@ const schema = {
 
       // Page load time, sent to the server as a timing trap (see api/subscribe.js).
       let formLoadedAt = Date.now();
+      let lastWait = null;
+      let serverStart = null;
+      let retryTick = null;
+      const elapsed = () => retryTick === null
+        ? Date.now() - formLoadedAt
+        : window.performance.now() - retryTick;
+      // Use the server's own timestamp for a retry, but wait a full interval
+      // from receipt. Network latency must not count towards this wait.
+      const startInterval = (sample = null) => {
+        formLoadedAt = Date.now();
+        lastWait = null;
+        serverStart = sample;
+        retryTick = sample !== null && typeof window.performance?.now === "function" ? window.performance.now() : null;
+      };
+      // Only the announcement is delayed. Never submit automatically.
+      const askAgain = (reason) => {
+        if (lastWait === formLoadedAt) return;
+        const started = formLoadedAt;
+        lastWait = started;
+        const message = (reason === "stale" ? "Vorm oli liiga kaua avatud. " : "Päring on veel saatmata. ") +
+          "Teie vastused on alles. Palun oodake hetk.";
+        statusEl.textContent = message;
+        statusEl.scrollIntoView?.({ block: "center", behavior: "instant" });
+        window.setTimeout?.(() => {
+          if (started === formLoadedAt && statusEl.textContent === message) {
+            statusEl.textContent = "Vorm on valmis. Saatmiseks vajutage uuesti nuppu „" + submitButton.textContent.trim() + "“.";
+          }
+        }, Math.max(0, MIN_FILL_MS - elapsed()));
+        track("lead_form_error", { form_name: "digitaliseerimine_esimene_too", reason });
+      };
 
+      const submitButton = form?.querySelector('button[type="submit"]');
+      // Never persist unresolved submissions. Only actual contact or inquiry
+      // edits can distinguish a new request, not the checkbox or hidden fields.
+      const requestFields = ["company", "name", "email", "phone", "size", "frequency", "problem", "systems", "support"];
+      const requestKey = (fields) => JSON.stringify(requestFields.map(key => {
+        const value = String(fields.get(key) || "").replace(/\s+/gu, "");
+        return key === "email" ? value.toLowerCase() : value;
+      }));
+      const receipt = form && window.createInquiryReceipt({
+        form, button: submitButton, status: statusEl,
+        key: () => requestKey(new FormData(form)),
+        problem: reason => track("lead_form_error", { form_name: "digitaliseerimine_esimene_too", reason })
+      });
+      const syncSubmit = () => {
+        receipt.sync();
+      };
+      form?.addEventListener("input", syncSubmit);
+      form?.addEventListener("change", syncSubmit);
       form?.addEventListener("submit", async (event) => {
         event.preventDefault();
+        if (!submitButton || submitButton.disabled) return;
         const formData = new FormData(form);
         const honeypot = String(formData.get("website") || "");
-        // Server drops anything sent < 3 s or > 24 h after load. No client-side wait on purpose:
-        // a person cannot fill the required fields within 3 s of page load, and waiting here would
-        // let a scripted browser pass the timing trap. A form left open for days asks for a reload.
-        if (Date.now() - formLoadedAt > 20 * 60 * 60 * 1000) {
-          statusEl.textContent = "Vorm oli liiga kaua lahti. Vajutage uuesti „Saada“, teie andmed on alles.";
-          // Typed data stays. 4 s back, so an immediate second press is not taken for a robot (< 3 s).
-          formLoadedAt = Date.now() - 4000;
+        if (honeypot || !formData.get("consent")) return;
+        // Do not send early or replay on a timer. Keep the form and require a new action.
+        const key = requestKey(formData);
+        const age = elapsed();
+        if (age < 0 || age > 20 * 60 * 60 * 1000) {
+          startInterval();
+          askAgain("stale");
+          return;
+        }
+        if (age < MIN_FILL_MS) {
+          askAgain("early");
           return;
         }
 
@@ -613,23 +634,34 @@ const schema = {
           frequency: String(formData.get("frequency") || "").trim(),
           problem: String(formData.get("problem") || "").trim(),
           systems: String(formData.get("systems") || "").trim(),
-          support: String(formData.get("support") || "").trim(),
-          consent: Boolean(formData.get("consent")),
-          attribution: getAttribution(),
-          lastCta: getLastCta()
+          support: String(formData.get("support") || "").trim()
         };
 
+        const summary = [
+          payload.name && `Nimi: ${payload.name}`,
+          payload.phone && `Telefon: ${payload.phone}`,
+          payload.problem && `Töö: ${payload.problem}`,
+          ...toAmosOutcomes(payload),
+        ].filter(Boolean).join(" · ");
+        if (summary.length > 600) {
+          statusEl.textContent = `Palun lühendage teksti vähemalt ${summary.length - 600} märgi võrra või saatke pikem kiri aadressile info@02signal.ai. Teie andmed on vormis alles.`;
+          return;
+        }
+
+        if (!receipt.begin()) return;
         track("lead_form_submit_attempt", {
           form_name: "digitaliseerimine_esimene_too",
           company_size: payload.size,
-          support_interest: payload.support
+          ...(payload.support ? { support_interest: payload.support } : {})
         });
 
+        const submissionStart = serverStart ?? formLoadedAt;
         statusEl.textContent = "Saadan...";
 
         try {
           const response = await fetch("/api/subscribe", {
             method: "POST",
+            ...(typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? { signal: AbortSignal.timeout(25000) } : {}),
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               // amos-ops#2416: lepingueelne päring → CS saab kohe teate (ettevõte, vajadus, e-post).
@@ -637,54 +669,53 @@ const schema = {
               email: payload.email,
               topic: "projekt",
               company_name: payload.company,
-              request_summary: [
-                // Kontaktiread esimesena, et 600 märgi lõikamine neid ei lõikaks.
-                payload.name && `Nimi: ${payload.name.slice(0, 80)}`,
-                payload.phone && `Telefon: ${payload.phone.slice(0, 30)}`,
-                payload.problem && `Töö: ${payload.problem}`,
-                ...toAmosOutcomes(payload),
-              ].filter(Boolean).join(" · ").slice(0, 600),
+              request_summary: summary,
               source_site: "funnel_digitaliseerimine",
               website: honeypot,
-              form_ts: formLoadedAt,
+              form_ts: submissionStart,
               cf_turnstile_response: String(formData.get("cf-turnstile-response") || "")
             })
           });
           const responseBody = await response.json().catch(() => null);
-          window.turnstile?.reset(); // token is single-use; fetch a fresh one for any retry
+          const stamp = response.headers?.get?.("x-form-time");
+          const sample = /^[1-9]\d{12}$/.test(stamp || "") ? Number(stamp) : null;
           if (response.status === 400 && responseBody?.code === "form_stale") {
-            // Form was open over 24 h: show the server text, keep the typed data, fresh timestamp.
-            statusEl.textContent = responseBody.message || "Vorm oli liiga kaua lahti. Vajutage uuesti „Saada“, teie andmed on alles.";
-            // Typed data stays. 4 s back, so an immediate second press is not taken for a robot (< 3 s).
-            formLoadedAt = Date.now() - 4000;
+            startInterval(sample);
+            askAgain("stale");
             return;
           }
-          if (response.status === 429) {
-            // The rate limiter working as designed, not a failure - do not
-            // fall into the catch/mailto path below (that would tell the
-            // visitor "automatic sending failed" for something retrying
-            // shortly would fix on its own).
-            statusEl.textContent = "Korraga tuli liiga palju päringuid. Palun proovi mõne minuti pärast uuesti.";
-            return;
-          }
-          if (!response.ok || !responseBody?.ok) throw new Error(`AMOS capture failed: ${response.status}`);
+          if (!receipt.check(response, responseBody, key)) return;
 
+          // A 200 alone does not establish that the timing check passed.
+          if (sample === null || sample - submissionStart > MAX_FILL_MS) {
+            receipt.hold(key, "time_unknown");
+            return;
+          }
+          if (sample - submissionStart < MIN_FILL_MS) {
+            startInterval(sample);
+            askAgain("time_retry");
+            return;
+          }
           track("lead_form_submit", {
             form_name: "digitaliseerimine_esimene_too",
             submit_mode: "amos"
           });
           form.reset();
-          statusEl.textContent = "Aitäh. Päring on käes. Vastame ühe tööpäeva jooksul.";
+          startInterval();
+          statusEl.textContent = "Aitäh, päring on teele pandud. Vastame ühe tööpäeva jooksul.";
         } catch {
-          // No lead_form_submit here: mailto is a fallback for a failed AMOS
-          // capture, not a confirmed submission - the person still has to
-          // press Send themselves. lead_form_submit_attempt (above) already
-          // marks the attempt, so the gap reads as "capture failed, fell
-          // back to mailto" instead of a false conversion.
-          statusEl.textContent = "Automaatne saatmine ei õnnestunud. Avan e-maili varuvariandi.";
-          mailFallback(payload);
+          receipt.hold(key);
+        } finally {
+          try { window.turnstile?.reset(); } catch { /* Optional, independent of delivery. */ }
+          receipt.finish();
+          syncSubmit();
         }
       });
+      if (submitButton) {
+        submitButton.disabled = false;
+        form.querySelector("[data-form-email-option]")?.setAttribute("hidden", "");
+        syncSubmit();
+      }
     </script>
   </body>
 </html>

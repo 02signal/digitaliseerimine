@@ -1,0 +1,128 @@
+---
+interface Props { service: "Esimese töö soovitus" | "Tehisaru kasutamise kord" }
+const { service } = Astro.props;
+const receiptHref = "mailto:info@02signal.ai?subject=" + encodeURIComponent(service + " · Kas minu päring jõudis kohale?");
+---
+<p class="form-note" data-check-receipt hidden>
+  <a href={receiptHref}
+    data-track-event="email_click" data-track-label="receipt_check">Küsin e-postiga, kas päring jõudis kohale</a>.
+  Avaneb teie meiliprogramm. Vormile kirjutatut kirjale ei lisata.
+</p>
+<button type="button" class="btn btn-secondary" data-different-inquiry hidden>Mul on teine küsimus</button>
+<style>
+  [hidden] { display: none !important; }
+</style>
+<script is:inline>
+  // Both forms use the same receiver. An interrupted reply is not a rejection.
+  window.createInquiryReceipt = ({ form, button, status, problem, key }) => {
+    const held = new Set();
+    const verify = form.querySelector("[data-check-receipt]");
+    const next = form.querySelector("[data-different-inquiry]");
+    const uncertain = "Saatmist ei saanud kinnitada. Teie vastused on alles. Ärge saatke sama päringut uuesti. Kui te ühe tööpäeva jooksul vastust ei saa, küsige, kas päring jõudis kohale.";
+    const previous = "Eelmise päringu kättesaamine jäi lahtiseks. Kontrollige seda enne sama küsimuse uuesti saatmist.";
+    const change = "Kirjeldage vormis teist küsimust. Muutmata päringut me uuesti ei saada.";
+    // Keep only a boolean in this history entry, never answers or attribution.
+    const flag = "digitaliseeriminePending";
+    let returning = window.history?.state?.[flag] === true;
+    let restored = null;
+    let emptyReturn = false;
+    let sending = false;
+    const remember = value => {
+      try {
+        const history = window.history;
+        if (!history || Boolean(history.state?.[flag]) === value) return;
+        const state = { ...history.state };
+        if (value) state[flag] = true;
+        else delete state[flag];
+        history.replaceState(state, "");
+      } catch { /* The in-memory hold remains active. */ }
+    };
+    const sync = () => {
+      if (!button || sending) return;
+      button.disabled = returning || (held.size > 0 && held.has(key()));
+      if (emptyReturn && new FormData(form).get("email")) emptyReturn = false;
+      if (verify) verify.hidden = !button.disabled && !emptyReturn;
+      if (next) next.hidden = !returning;
+      if (returning || emptyReturn) status.textContent = previous;
+      else if (button.disabled && restored === key()) status.textContent = change;
+      else if (button.disabled) status.textContent = uncertain;
+      else if ([uncertain, previous, change].includes(status.textContent)) status.textContent = "";
+    };
+    // History traversal can restore form fields after the inline script.
+    // Compare the restored answers, never a later edit made before the click.
+    const capture = () => {
+      if (returning && restored === null && String(new FormData(form).get("email") || "").trim()) restored = key();
+    };
+    if (returning) {
+      capture();
+      form.addEventListener("focusin", capture);
+      form.addEventListener("beforeinput", capture);
+      window.addEventListener?.("pageshow", () => window.requestAnimationFrame(() => {
+        if (!returning) return;
+        capture();
+        if (restored === null) {
+          returning = false;
+          emptyReturn = true;
+          remember(false);
+          sync();
+        }
+      }), { once: true });
+    }
+    next?.addEventListener("click", () => {
+      if (sending || !returning) return;
+      capture();
+      if (restored !== null) held.add(restored);
+      returning = false;
+      remember(held.size > 0);
+      status.textContent = "Kontrollige uue päringu andmeid enne saatmist.";
+      sync();
+      if (button.disabled) form.querySelector("#question, #problem")?.focus?.();
+    });
+    const hold = (id, reason = "receipt_unknown") => {
+      held.add(id);
+      remember(true);
+      status.textContent = uncertain;
+      status.scrollIntoView?.({ block: "center", behavior: "instant" });
+      problem(reason);
+      return false;
+    };
+    return {
+      sync, hold,
+      begin() {
+        if (sending || !button || button.disabled) return false;
+        sync();
+        if (button.disabled) return false;
+        sending = true;
+        button.disabled = true;
+        remember(true);
+        return true;
+      },
+      check(response, body, id) {
+        if (response.status === 429) {
+          status.textContent = "Korraga tuli liiga palju päringuid. Palun proovige mõne minuti pärast uuesti.";
+          problem("rate_limited");
+          return false;
+        }
+        if (response.status === 400 && typeof body?.message === "string" && body.message.trim()) {
+          status.textContent = "Päring jäi saatmata. Kontrollige e-posti aadressi, nõusolekut ja robotikontrolli. Vajadusel kirjutage info@02signal.ai.";
+          problem("invalid");
+          return false;
+        }
+        // The local handler returns this exact reply before any dispatch.
+        // An arbitrary 503 may instead follow a successful submission.
+        if (response.status === 503 && body?.message === "Ühenduse võtmine on hetkel ajutiselt suletud. Proovi varsti uuesti või helista +372 5818 0435.") {
+          status.textContent = "Veebivorm ei tööta praegu. Päring jäi saatmata. Kirjutage info@02signal.ai või helistage +372 5818 0435.";
+          problem("unavailable");
+          return false;
+        }
+        if (!response.ok || response.status !== 200 || body?.ok !== true) return hold(id);
+        return true;
+      },
+      finish() {
+        sending = false;
+        remember(returning || held.size > 0);
+        sync();
+      }
+    };
+  };
+</script>

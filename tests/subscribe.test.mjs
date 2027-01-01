@@ -1,6 +1,8 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import handler, { spamReason } from '../api/subscribe.js';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import handler, { spamReason, MIN_FILL_MS, MAX_FILL_MS } from '../api/subscribe.js';
 
 const realFetch = globalThis.fetch;
 const realLog = console.log;
@@ -19,7 +21,7 @@ beforeEach(() => {
 afterEach(() => { globalThis.fetch = realFetch; console.log = realLog; });
 
 function run(body) {
-  const res = { headers: {}, setHeader() {}, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
+  const res = { headers: new Headers(), setHeader(k,v) { this.headers.set(k,v); }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
   return handler({ method: 'POST', body }, res).then(() => res);
 }
 const base = () => ({
@@ -204,3 +206,58 @@ test('turnstile: honeypot is checked first (no siteverify call)', () => withSecr
   assert.equal(calls.length, 0);
   assert.match(logs[0], /reason=honeypot/);
 }));
+
+for (const [page, key, values, prefix, suffix] of [
+  ['index', 'problem', { name: 'TEST', support: 'Ei tea' },
+    'Nimi: TEST · Töö: ', ' · Toetuse kontroll: Ei tea'],
+  ['tehisaru-kasutamise-kord', 'tools', { role: 'Omanik', employees: '20-49' },
+    'Tehisaru kord ja register · Töötajaid: 20-49 · Roll: Omanik · Tööriistad: ',
+    ' · Leht: tehisaru-kasutamise-kord · Kampaania: katse'],
+  ['tehisaru-kasutamise-kord', 'question', { tools: 'Proov' },
+    'Tehisaru kord ja register · Soov: ',
+    ' · Tööriistad: Proov · Leht: tehisaru-kasutamise-kord · Kampaania: katse'],
+]) test(page + ' ' + key + ': 601 märki jääb vormi, parandatud 600 jõuab tervelt ühe korra edasi', async () => {
+  const source = readFileSync(new URL(`../src/pages/${page}.astro`, import.meta.url), 'utf8');
+  assert.match(source, /<input[^>]*type="checkbox"[^>]*name="consent"[^>]*required/);
+  const receipt = readFileSync(new URL('../src/components/InquiryReceipt.astro', import.meta.url), 'utf8');
+  const script = receipt.match(/<script is:inline>([\s\S]*?)<\/script>/)[1] + '\n' + source.match(/<script(?: is:inline define:vars=\{\{ MIN_FILL_MS, MAX_FILL_MS, emailHref \}\})?>([\s\S]*?)<\/script>/)[1];
+  const corrected = 'õ'.repeat(600 - prefix.length - suffix.length - 4) + 'LÕPP';
+  const fields = { company: 'TEST', email: 'test@example.invalid', consent: 'on', ...values, [key]: corrected + '!' };
+  const button = {}, status = {}, posts = [];
+  let submit, resets = 0;
+  const form = {
+    getAttribute() { return null; },
+    querySelector: q => q === 'button[type="submit"]' ? button : null,
+    reset() { resets++; },
+    addEventListener(type, fn) { if (type === 'submit') submit = fn; },
+  };
+  let now = Date.now() - 10_000;
+  runInNewContext(script, {
+    MIN_FILL_MS, MAX_FILL_MS,
+    document: { querySelector: q => q === '#lead-form' ? form : q === '#form-status' ? status : null },
+    window: { location: {}, digitaliseerimineGetAttribution: () => ({ utm_campaign: 'katse' }) },
+    emailHref: 'mailto:test@example.invalid',
+    Date: class extends Date { static now() { return now; } },
+    FormData: class { get(k) { return fields[k] ?? null; } },
+    fetch: async (url, opts) => {
+      const body = JSON.parse(opts.body);
+      posts.push({ url, body });
+      const res = await run(body);
+      return { ok: res.code === 200, status: res.code, headers: res.headers, json: async () => res.body };
+    },
+  });
+  now += 5000;
+  const send = () => submit({ preventDefault() {} });
+  await send();
+  assert.match(status.textContent, /vähemalt 1 märgi võrra/);
+  assert.deepEqual([posts.length, calls.length, resets, button.disabled], [0, 0, 0, false]);
+  fields[key] = corrected;
+  await Promise.all([send(), send()]);
+  assert.deepEqual([posts.length, calls.length, resets], [1, 1, 1]);
+  assert.equal(posts[0].url, '/api/subscribe');
+  const sent = JSON.parse(calls[0].init.body);
+  assert.equal(sent.interest_topic, 'projekt');
+  assert.equal(sent.request_summary, prefix + corrected + suffix);
+  assert.equal(sent.consent_purpose, undefined);
+  assert.equal(sent.consent_purpose_secondary, undefined);
+});
