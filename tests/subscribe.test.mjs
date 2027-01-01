@@ -219,7 +219,8 @@ for (const [page, key, values, prefix, suffix] of [
 ]) test(page + ' ' + key + ': 601 märki jääb vormi, parandatud 600 jõuab tervelt ühe korra edasi', async () => {
   const source = readFileSync(new URL(`../src/pages/${page}.astro`, import.meta.url), 'utf8');
   assert.match(source, /<input[^>]*type="checkbox"[^>]*name="consent"[^>]*required/);
-  const script = source.match(/<script(?: is:inline define:vars=\{\{ MIN_FILL_MS, MAX_FILL_MS, emailHref \}\})?>([\s\S]*?)<\/script>/)[1];
+  const receipt = readFileSync(new URL('../src/components/InquiryReceipt.astro', import.meta.url), 'utf8');
+  const script = receipt.match(/<script is:inline>([\s\S]*?)<\/script>/)[1] + '\n' + source.match(/<script(?: is:inline define:vars=\{\{ MIN_FILL_MS, MAX_FILL_MS, emailHref \}\})?>([\s\S]*?)<\/script>/)[1];
   const corrected = 'õ'.repeat(600 - prefix.length - suffix.length - 4) + 'LÕPP';
   const fields = { company: 'TEST', email: 'test@example.invalid', consent: 'on', ...values, [key]: corrected + '!' };
   const button = {}, status = {}, posts = [];

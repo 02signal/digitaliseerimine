@@ -2,6 +2,7 @@
 import SeoMeta from "../components/SeoMeta.astro";
 import { MIN_FILL_MS, MAX_FILL_MS } from "../../api/subscribe.js";
 import Analytics from "../components/Analytics.astro";
+import InquiryReceipt from "../components/InquiryReceipt.astro";
 import Turnstile from "../components/Turnstile.astro";
 import Footer from "../components/Footer.astro";
 import "../styles/global.css";
@@ -272,14 +273,15 @@ const schema = {
                 <input type="checkbox" name="consent" required />
                 <span>Nõustun, et Ettevõtluskeskus OÜ kasutab neid andmeid minu päringule vastamiseks.</span>
               </label>
+              <p class="form-note"><a href="/privaatsus/" target="_blank" rel="noopener noreferrer">Privaatsusteade (avaneb uuel vahelehel)</a></p>
               <p class="form-note" data-form-email-option>
                 Kui saatmisnupp ei tööta, kirjutage <a href={emailHref} data-track-event="email_click" data-track-label="form_email_option">info@02signal.ai</a>.
               </p>
               <button class="btn btn-primary" aria-describedby="form-status" type="submit" disabled>Saada päring</button>
               <p class="status-text" id="form-status" role="status" aria-live="polite" aria-atomic="true"></p>
+              <InquiryReceipt service="Tehisaru kasutamise kord" />
               <p class="form-note">
                 Kontaktandmeid ei müüda ega anta kolmandatele osapooltele.
-                Vaata ka <a href="/privaatsus/">privaatsust</a>.
               </p>
             </form>
           </div>
@@ -370,29 +372,9 @@ const schema = {
         ].filter(Boolean).join(" · ");
       };
 
-      const mailFallback = (data) => {
-        const body = encodeURIComponent(
-          [
-            "Digitaliseerimine.ee tehisaru kasutamise kord ja register",
-            "",
-            `Ettevõte: ${data.company}`,
-            ...(data.question ? [`Soov: ${data.question}`] : []),
-            ...(data.employees ? [`Töötajaid: ${data.employees}`] : []),
-            ...(data.role ? [`Roll: ${data.role}`] : []),
-            `E-post: ${data.email}`,
-            `Telefon: ${data.phone || "-"}`,
-            `Tööriistad: ${data.tools || "-"}`,
-            `Leht: ${PAGE_TAG}`,
-            ...(referral ? [referral] : [])
-          ].join("\n")
-        );
-        window.location.href = `${emailHref}&body=${body}`;
-      };
-
       const submitButton = form?.querySelector('button[type="submit"]');
       // Never persist unresolved submissions. Only actual contact or inquiry
       // edits can distinguish a new request, not the checkbox or hidden fields.
-      const pending = new Set();
       const requestFields = ["company", "employees", "role", "email", "phone", "question", "tools"];
       const readData = (fields) => Object.fromEntries(requestFields.map(key => [
         key, String(fields.get(key) || "").trim().replace(/[\r\n\t]+/g, " ")
@@ -403,8 +385,11 @@ const schema = {
         const value = String(fields.get(key) || "").replace(/\s+/gu, "");
         return key === "email" ? value.toLowerCase() : value;
       }));
-      const uncertain = "Saatmist ei saanud kinnitada. Teie vastused on alles. Sama päringu saatmine on peatatud, et vältida topeltkirja. Kui te ühe tööpäeva jooksul vastust ei saa, kirjutage info@02signal.ai.";
-      let sending = false;
+      const receipt = form && window.createInquiryReceipt({
+        form, button: submitButton, status: statusEl,
+        key: () => requestKey(new FormData(form)),
+        problem: reason => track("lead_form_error", { form_name: FORM_NAME, reason })
+      });
       const updateCount = (fields) => {
         if (!summaryCount) return;
         const left = summaryLimit - buildSummary(readData(fields)).length;
@@ -413,13 +398,8 @@ const schema = {
           : `Vabu märke on veel ${left}.`;
       };
       const syncSubmit = () => {
-        if (!submitButton || sending) return;
-        const fields = new FormData(form);
-        updateCount(fields);
-        const held = pending.size > 0 && pending.has(requestKey(fields));
-        submitButton.disabled = held;
-        if (held) statusEl.textContent = uncertain;
-        else if (statusEl.textContent === uncertain) statusEl.textContent = "";
+        updateCount(new FormData(form));
+        receipt.sync();
       };
       form?.addEventListener("input", syncSubmit);
       form?.addEventListener("change", syncSubmit);
@@ -430,10 +410,6 @@ const schema = {
         if (formData.get("website") || !formData.get("consent")) return;
         // Do not send early or replay on a timer. Keep the form and require a new action.
         const key = requestKey(formData);
-        if (pending.has(key)) {
-          syncSubmit();
-          return;
-        }
         const age = elapsed();
         if (age < 0 || age > 20 * 60 * 60 * 1000) {
           startInterval();
@@ -460,15 +436,15 @@ const schema = {
         }
 
         const size = data.employees ? { company_size: data.employees } : {};
+        if (!receipt.begin()) return;
         track("lead_form_submit_attempt", size);
         const submissionStart = serverStart ?? formLoadedAt;
-        sending = true;
         statusEl.textContent = "Saadan...";
-        submitButton.disabled = true;
 
         try {
           const response = await fetch("/api/subscribe", {
             method: "POST",
+            ...(typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? { signal: AbortSignal.timeout(25000) } : {}),
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               kind: "b2b_inquiry",
@@ -483,7 +459,6 @@ const schema = {
             })
           });
           const responseBody = await response.json().catch(() => null);
-          window.turnstile?.reset(); // token is single-use; fetch a fresh one for any retry
           const stamp = response.headers?.get?.("x-form-time");
           const sample = /^[1-9]\d{12}$/.test(stamp || "") ? Number(stamp) : null;
           if (response.status === 400 && responseBody?.code === "form_stale") {
@@ -491,18 +466,11 @@ const schema = {
             askAgain("stale");
             return;
           }
-          if (response.status === 429) {
-            statusEl.textContent = "Korraga tuli liiga palju päringuid. Palun proovi mõne minuti pärast uuesti.";
-            return;
-          }
-          if (!response.ok || !responseBody?.ok) throw new Error(`capture failed: ${response.status}`);
+          if (!receipt.check(response, responseBody, key)) return;
 
           // A 200 alone does not establish that the timing check passed.
           if (sample === null || sample - submissionStart > MAX_FILL_MS) {
-            pending.add(key);
-            track("lead_form_error", { form_name: FORM_NAME, reason: "time_unknown" });
-            statusEl.textContent = uncertain;
-            statusEl.scrollIntoView?.({ block: "center", behavior: "instant" });
+            receipt.hold(key, "time_unknown");
             return;
           }
           if (sample - submissionStart < MIN_FILL_MS) {
@@ -515,11 +483,10 @@ const schema = {
           startInterval();
           statusEl.textContent = "Aitäh, päring on teele pandud. Vastame ühe tööpäeva jooksul.";
         } catch {
-          // No lead_form_submit here: mailto is only a fallback, not a confirmed submission.
-          statusEl.textContent = "Automaatne saatmine ei õnnestunud. Avan e-maili varuvariandi.";
-          mailFallback(data);
+          receipt.hold(key);
         } finally {
-          sending = false;
+          try { window.turnstile?.reset(); } catch { /* Optional, independent of delivery. */ }
+          receipt.finish();
           syncSubmit();
         }
       });
@@ -527,6 +494,7 @@ const schema = {
         updateCount(new FormData(form));
         submitButton.disabled = false;
         form.querySelector("[data-form-email-option]")?.setAttribute("hidden", "");
+        syncSubmit();
       }
     </script>
   </body>

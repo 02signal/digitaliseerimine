@@ -2,6 +2,7 @@
 import SeoMeta from "../components/SeoMeta.astro";
 import { MIN_FILL_MS, MAX_FILL_MS } from "../../api/subscribe.js";
 import Analytics from "../components/Analytics.astro";
+import InquiryReceipt from "../components/InquiryReceipt.astro";
 import Turnstile from "../components/Turnstile.astro";
 import Footer from "../components/Footer.astro";
 import "../styles/global.css";
@@ -434,11 +435,13 @@ const schema = {
                 <input type="checkbox" name="consent" required />
                 <span>Nõustun, et Ettevõtluskeskus OÜ kasutab neid andmeid minu päringule vastamiseks.</span>
               </label>
+              <p class="form-note"><a href="/privaatsus/" target="_blank" rel="noopener noreferrer">Privaatsusteade (avaneb uuel vahelehel)</a></p>
               <p class="form-note" data-form-email-option>
                 Kui saatmisnupp ei tööta, kirjutage <a href={emailHref} data-track-event="email_click" data-track-label="form_email_option">info@02signal.ai</a>.
               </p>
               <button class="btn btn-primary" aria-describedby="form-status" type="submit" disabled>Saada päring</button>
               <p class="status-text" id="form-status" role="status" aria-live="polite" aria-atomic="true"></p>
+              <InquiryReceipt service="Esimese töö soovitus" />
               <p class="form-note">Vastame ühe tööpäeva jooksul. Kontaktandmeid ei müüda ega anta kolmandatele osapooltele.</p>
             </form>
           </div>
@@ -452,45 +455,8 @@ const schema = {
       const form = document.querySelector("#lead-form");
       const statusEl = document.querySelector("#form-status");
 
-      const getAttribution = () => {
-        try { return window.digitaliseerimineGetAttribution?.() || {}; } catch { return {}; }
-      };
-
-      const getLastCta = () => {
-        try { return window.digitaliseerimineGetLastCta?.() || {}; } catch { return {}; }
-      };
-
       const track = (eventName, params = {}) => {
         try { window.digitaliseerimineTrack?.(eventName, params); } catch { /* Measurement is optional. */ }
-      };
-
-      const toPlainText = (payload) => {
-        return [
-          "Digitaliseerimine.ee päring",
-          "",
-          `Ettevõte: ${payload.company}`,
-          `Nimi: ${payload.name}`,
-          `E-mail: ${payload.email}`,
-          `Telefon: ${payload.phone || "-"}`,
-          `Suurus: ${payload.size || "-"}`,
-          `Sagedus: ${payload.frequency || "-"}`,
-          `Kus info liigub: ${payload.systems || "-"}`,
-          `Toetuse kontroll: ${payload.support || "-"}`,
-          "",
-          "Töö kirjeldus:",
-          payload.problem,
-          "",
-          "Attribution:",
-          `Landing: ${payload.attribution?.landingPage || "-"}`,
-          `UTM source: ${payload.attribution?.utm_source || "-"}`,
-          `UTM campaign: ${payload.attribution?.utm_campaign || "-"}`,
-          `Last CTA: ${payload.lastCta?.cta_label || "-"}`
-        ].join("\n");
-      };
-
-      const mailFallback = (payload) => {
-        const body = encodeURIComponent(toPlainText(payload));
-        window.location.href = `${emailHref}&body=${body}`;
       };
 
       const costTool = document.querySelector("[data-manual-cost-tool]");
@@ -609,20 +575,18 @@ const schema = {
       const submitButton = form?.querySelector('button[type="submit"]');
       // Never persist unresolved submissions. Only actual contact or inquiry
       // edits can distinguish a new request, not the checkbox or hidden fields.
-      const pending = new Set();
       const requestFields = ["company", "name", "email", "phone", "size", "frequency", "problem", "systems", "support"];
       const requestKey = (fields) => JSON.stringify(requestFields.map(key => {
         const value = String(fields.get(key) || "").replace(/\s+/gu, "");
         return key === "email" ? value.toLowerCase() : value;
       }));
-      const uncertain = "Saatmist ei saanud kinnitada. Teie vastused on alles. Sama päringu saatmine on peatatud, et vältida topeltkirja. Kui te ühe tööpäeva jooksul vastust ei saa, kirjutage info@02signal.ai.";
-      let sending = false;
+      const receipt = form && window.createInquiryReceipt({
+        form, button: submitButton, status: statusEl,
+        key: () => requestKey(new FormData(form)),
+        problem: reason => track("lead_form_error", { form_name: "digitaliseerimine_esimene_too", reason })
+      });
       const syncSubmit = () => {
-        if (!submitButton || sending) return;
-        const held = pending.size > 0 && pending.has(requestKey(new FormData(form)));
-        submitButton.disabled = held;
-        if (held) statusEl.textContent = uncertain;
-        else if (statusEl.textContent === uncertain) statusEl.textContent = "";
+        receipt.sync();
       };
       form?.addEventListener("input", syncSubmit);
       form?.addEventListener("change", syncSubmit);
@@ -631,13 +595,9 @@ const schema = {
         if (!submitButton || submitButton.disabled) return;
         const formData = new FormData(form);
         const honeypot = String(formData.get("website") || "");
-        if (honeypot) return;
+        if (honeypot || !formData.get("consent")) return;
         // Do not send early or replay on a timer. Keep the form and require a new action.
         const key = requestKey(formData);
-        if (pending.has(key)) {
-          syncSubmit();
-          return;
-        }
         const age = elapsed();
         if (age < 0 || age > 20 * 60 * 60 * 1000) {
           startInterval();
@@ -660,10 +620,7 @@ const schema = {
           frequency: String(formData.get("frequency") || "").trim(),
           problem: String(formData.get("problem") || "").trim(),
           systems: String(formData.get("systems") || "").trim(),
-          support: String(formData.get("support") || "").trim(),
-          consent: Boolean(formData.get("consent")),
-          attribution: getAttribution(),
-          lastCta: getLastCta()
+          support: String(formData.get("support") || "").trim()
         };
 
         const summary = [
@@ -677,6 +634,7 @@ const schema = {
           return;
         }
 
+        if (!receipt.begin()) return;
         track("lead_form_submit_attempt", {
           form_name: "digitaliseerimine_esimene_too",
           company_size: payload.size,
@@ -684,13 +642,12 @@ const schema = {
         });
 
         const submissionStart = serverStart ?? formLoadedAt;
-        sending = true;
         statusEl.textContent = "Saadan...";
-        submitButton.disabled = true;
 
         try {
           const response = await fetch("/api/subscribe", {
             method: "POST",
+            ...(typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? { signal: AbortSignal.timeout(25000) } : {}),
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               // amos-ops#2416: lepingueelne päring → CS saab kohe teate (ettevõte, vajadus, e-post).
@@ -706,7 +663,6 @@ const schema = {
             })
           });
           const responseBody = await response.json().catch(() => null);
-          window.turnstile?.reset(); // token is single-use; fetch a fresh one for any retry
           const stamp = response.headers?.get?.("x-form-time");
           const sample = /^[1-9]\d{12}$/.test(stamp || "") ? Number(stamp) : null;
           if (response.status === 400 && responseBody?.code === "form_stale") {
@@ -714,22 +670,11 @@ const schema = {
             askAgain("stale");
             return;
           }
-          if (response.status === 429) {
-            // The rate limiter working as designed, not a failure - do not
-            // fall into the catch/mailto path below (that would tell the
-            // visitor "automatic sending failed" for something retrying
-            // shortly would fix on its own).
-            statusEl.textContent = "Korraga tuli liiga palju päringuid. Palun proovi mõne minuti pärast uuesti.";
-            return;
-          }
-          if (!response.ok || !responseBody?.ok) throw new Error(`AMOS capture failed: ${response.status}`);
+          if (!receipt.check(response, responseBody, key)) return;
 
           // A 200 alone does not establish that the timing check passed.
           if (sample === null || sample - submissionStart > MAX_FILL_MS) {
-            pending.add(key);
-            track("lead_form_error", { form_name: "digitaliseerimine_esimene_too", reason: "time_unknown" });
-            statusEl.textContent = uncertain;
-            statusEl.scrollIntoView?.({ block: "center", behavior: "instant" });
+            receipt.hold(key, "time_unknown");
             return;
           }
           if (sample - submissionStart < MIN_FILL_MS) {
@@ -745,21 +690,17 @@ const schema = {
           startInterval();
           statusEl.textContent = "Aitäh, päring on teele pandud. Vastame ühe tööpäeva jooksul.";
         } catch {
-          // No lead_form_submit here: mailto is a fallback for a failed AMOS
-          // capture, not a confirmed submission - the person still has to
-          // press Send themselves. lead_form_submit_attempt (above) already
-          // marks the attempt, so the gap reads as "capture failed, fell
-          // back to mailto" instead of a false conversion.
-          statusEl.textContent = "Automaatne saatmine ei õnnestunud. Avan e-maili varuvariandi.";
-          mailFallback(payload);
+          receipt.hold(key);
         } finally {
-          sending = false;
+          try { window.turnstile?.reset(); } catch { /* Optional, independent of delivery. */ }
+          receipt.finish();
           syncSubmit();
         }
       });
       if (submitButton) {
         submitButton.disabled = false;
         form.querySelector("[data-form-email-option]")?.setAttribute("hidden", "");
+        syncSubmit();
       }
     </script>
   </body>
