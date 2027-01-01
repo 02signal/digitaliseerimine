@@ -94,7 +94,7 @@ const schema = {
     <Analytics />
   </head>
   <body>
-    <header class="topbar">
+    <header class="topbar on-calculator-page">
       <nav class="nav" aria-label="Põhinavigeerimine">
         <a class="brand" href="/">Digitaliseerimine.ee</a>
         <div class="navlinks">
@@ -174,15 +174,12 @@ const schema = {
         <div class="section-inner tool-grid">
           <div>
             <span class="kicker">Kiire arvutus</span>
-            <h2>Kui palju üks käsitöö tegelikult maksab?</h2>
-            <p>
-              Omaniku jaoks on tähtis lihtne pilt: mitu tundi kuus kaob ja kas seda tasub üldse ette võtta.
-              Sisestage ühe korduva töö ligikaudsed numbrid.
-            </p>
+            <h2>Kas tellimuse saaks sisestada ühe korra?</h2>
+            <p>Kui tellimus liigub meilist Excelisse ja sealt arveprogrammi, vaadake viit viimast tellimust. Kus tekkisid vead või viivitused?</p>
             <ul class="check">
-              <li>ei ole raamatupidamislik täpne arvestus</li>
-              <li>aitab otsustada, kas teema väärib kõnet</li>
-              <li>kõige parem on alustada tööst, mis kordub iga nädal</li>
+              <li>Kui ootate laoseisu, leppige esmalt kokku, kes selle kinnitab.</li>
+              <li>Kui vead tekivad ümberkirjutamisel, proovige järgmise viie sarnase tellimusega üht vormi senises programmis.</li>
+              <li>Võrrelge, mitu tellimust kinnitasite tähtajaks ja vigadeta. Arvestage ka paranduste aega.</li>
             </ul>
           </div>
 
@@ -201,11 +198,31 @@ const schema = {
                 <input type="number" min="5" max="120" placeholder="Näiteks 20" data-manual-input="hourlyCost" />
               </label>
             </div>
-            <button class="btn btn-primary" type="button" data-manual-calculate>Arvuta ligikaudne kadu</button>
+            <details class="savings">
+              <summary>Kui palju aega ja raha jääks üle? (valikuline)</summary>
+              <p>Arvestage, kui palju aega jääb üle pärast kontrolli ja parandusi. Lisamüük kasvatab käivet. Arvutage eraldi, kui palju sellest pärast lisakulusid alles jääb.</p>
+              <p>Näiteks kui ületunnitasu väheneb kuus 120 € ja uus tarkvara maksab 20 € kuus, on sääst 100 €. Kui säästu ei teki, kirjutage 0. Kui ei tea, jätke väli tühjaks.</p>
+              <p>Lisage ühekordsele kulule ka seadistus, väljaõpe ja kahe tööviisi korraga kasutamine. Näitesummad ei ole hinnapakkumine.</p>
+              <div class="tool-fields">
+                <label>
+                  <span>Mitu minutit säästate korraga?</span>
+                  <input type="number" min="0" max="480" step="1" placeholder="Näiteks 6" autocomplete="off" data-savings="minutes" />
+                </label>
+                <label>
+                  <span>Sääst kuus pärast uusi kulusid (€)</span>
+                  <input type="number" min="0" step="0.01" inputmode="decimal" placeholder="Näiteks 100" autocomplete="off" data-savings="net" />
+                </label>
+                <label>
+                  <span>Ühekordne kogukulu (€)</span>
+                  <input type="number" min="0" step="0.01" inputmode="decimal" placeholder="Teie kulu" autocomplete="off" data-savings="cost" />
+                </label>
+              </div>
+            </details>
+            <button class="btn btn-primary" type="button" data-manual-calculate>Arvuta ajakulu ja tasuvus</button>
             <div class="tool-result" data-manual-result role="status" aria-live="polite">
               <span class="tag">Näidis</span>
               <h3>10 korda nädalas, 15 minutit korraga</h3>
-              <p>Kui tund maksab 20 €, siis kuus kulub ligikaudu 216,50 €. Kui töö on tüütu ja kordub iga nädal, tasub see rahulikult üle vaadata.</p>
+              <p>Kui tund maksab 20 €, on selle tööaja väärtus kuus ligikaudu 216,50 €. Kui üks sisestus võtab edaspidi 5 minutit, vabaneb kuus üle 7 tunni. Palgakulu võib jääda samaks.</p>
             </div>
             <div class="inline-actions">
               <a class="btn btn-light" href="#kontakt" data-track-event="cta_click" data-track-label="manual_cost_contact">Küsin selle töö kohta</a>
@@ -478,6 +495,52 @@ const schema = {
         return input?.value && input.validity.valid ? input.valueAsNumber : null;
       };
 
+      // Round the displayed time only. Calculate euros from unrounded hours.
+      const duration = hours => {
+        const total = Math.round(hours * 60);
+        const h = Math.floor(total / 60);
+        const m = total % 60;
+        return [h && (h === 1 ? "1 tund" : h + " tundi"),
+          m && (m === 1 ? "1 minut" : m + " minutit")].filter(Boolean).join(" ");
+      };
+
+      // Optional inputs stay on this page. Only net expense reductions can repay an investment.
+      const estimateSavings = (weekly, minutes, rate) => {
+        const [saved, net, cost] = ["minutes", "net", "cost"].map(name =>
+          document.querySelector(`[data-savings="${name}"]`));
+        for (const field of [saved, net, cost]) {
+          const tooLong = field === saved && field.valueAsNumber > minutes;
+          if (!field.validity.valid || tooLong || (field.value && !Number.isSafeInteger(Math.round(field.valueAsNumber * 100)))) {
+            resultBox.textContent = tooLong
+              ? "Aega saab säästa kõige rohkem nii palju, kui töö praegu võtab."
+              : "Kontrollige esile tõstetud arvu või jätke väli tühjaks.";
+            field.closest("details").open = true;
+            field.focus();
+            field.reportValidity();
+            return;
+          }
+        }
+        const fmt = value => value.toLocaleString("et-EE", { maximumFractionDigits: 2 });
+        const hours = weekly * saved.valueAsNumber * 4.33 / 60;
+        const time = !saved.value ? "Aja kokkuhoid on teadmata."
+          : !hours ? "Selle töö pealt aega ei vabane."
+          : `Kuus vabaneks umbes ${duration(hours)}. Selle aja väärtus on ${fmt(hours * rate)} €. Palgakulu võib jääda samaks.`;
+        const saving = Math.round(net.valueAsNumber * 100);
+        const price = Math.round(cost.valueAsNumber * 100);
+        let money = "Rahaline sääst on teadmata. Kontrollige esmalt, milline kulu päriselt väheneks.";
+        if (net.value) {
+          money = saving ? `Teie hinnangul väheneks kulu kuus ${fmt(saving / 100)} €.`
+            : "Rahaline sääst on 0 € kuus. Kui eesmärk on kulusid vähendada, jätke ost ootele.";
+          if (saving && !cost.value) money += " Tasuvuse arvutamiseks lisage ühekordne kogukulu.";
+          else if (saving && !price) money += " Ühekordset kulu ei ole.";
+          else if (saving) {
+            const months = Math.ceil(price / saving);
+            money += ` Püsiv sääst kataks ${fmt(price / 100)} € kulu ${months} kuuga.`;
+          }
+        }
+        return `<p>${time}</p><p><strong>${money}</strong></p>`;
+      };
+
       const classifyManualCost = (monthlyHours, monthlyCost) => {
         if (monthlyHours >= 20 || monthlyCost >= 600) return "tugev";
         if (monthlyHours >= 8 || monthlyCost >= 250) return "tasub_vaadata";
@@ -485,7 +548,7 @@ const schema = {
       };
 
       costTool?.addEventListener("input", () => {
-        if (resultBox) resultBox.textContent = "Uue tulemuse saamiseks vajutage „Arvuta ligikaudne kadu“.";
+        if (resultBox) resultBox.textContent = "Uue tulemuse saamiseks vajutage „Arvuta ajakulu ja tasuvus“.";
         if (costToolStarted) return;
         costToolStarted = true;
         track("tool_start", {
@@ -499,7 +562,7 @@ const schema = {
         const minutesPerTask = numberValue("minutesPerTask");
         const hourlyCost = numberValue("hourlyCost");
         if ([weeklyCount, minutesPerTask, hourlyCost].some(value => !Number.isFinite(value))) {
-          if (resultBox) resultBox.textContent = "Arvutuseks täitke kõik kolm välja. Küsimuse saate saata ka arvutuseta.";
+          if (resultBox) resultBox.textContent = "Arvutuseks täitke kolm esimest välja. Küsimuse saate saata ka arvutuseta.";
           const invalid = Array.from(costTool.querySelectorAll("[data-manual-input]")).find(input => !input.value || !input.validity.valid);
           invalid?.focus();
           invalid?.reportValidity();
@@ -508,25 +571,34 @@ const schema = {
         const rawHours = weeklyCount * minutesPerTask * 4.33 / 60;
         const monthlyHours = Math.round(rawHours * 100) / 100;
         const monthlyCost = Math.round(rawHours * hourlyCost * 100) / 100;
+        const savings = estimateSavings(weeklyCount, minutesPerTask, hourlyCost);
+        if (!savings) return;
         const resultTier = classifyManualCost(monthlyHours, monthlyCost);
 
         const title = resultTier === "tugev"
-          ? "See töö väärib tõenäoliselt kiiret ülevaatust"
+          ? "Suur ajakulu või tööaja väärtus"
           : resultTier === "tasub_vaadata"
-            ? "Seda tööd tasub rahulikult vaadata"
-            : "See on pigem väike koht";
+            ? "Korduv töö"
+            : "Väike ajakulu";
         const recommendation = resultTier === "tugev"
-          ? "Kui töö kordub nii palju, võib väike vorm, ühendus või automaatne teavitus anda kiiresti nähtava võidu."
+          ? "Enne ostu proovige, kas üks sisestus vähendab vigu ja ooteaega."
           : resultTier === "tasub_vaadata"
-            ? "Kui sama töö tekitab ka vigu või hilinemist, on see hea kandidaat esimeseks väikeseks digitaliseerimiseks."
-            : "Kui töö ei põhjusta vigu ega viivitusi, ei pruugi seda esimesena ette võtta.";
+            ? "Võrrelge vigu ja viivitusi enne proovi ja pärast seda."
+            : "Kui vigu ega viivitusi pole, jätke tööviis samaks.";
 
         if (resultBox) {
           resultBox.innerHTML = `
             <span class="tag">${title}</span>
-            <h3>Umbes ${monthlyHours.toLocaleString("et-EE")} tundi kuus</h3>
-            <p>Ligikaudne kulu on ${monthlyCost.toLocaleString("et-EE")} € kuus. ${recommendation}</p>
+            <h3>Umbes ${duration(rawHours)} kuus</h3>
+            <p>Praeguse tööaja väärtus on umbes ${monthlyCost.toLocaleString("et-EE")} € kuus.</p>
+            ${savings}
+            <p>${recommendation}</p>
           `;
+          const box = resultBox.getBoundingClientRect?.();
+          if (box && box.bottom > window.innerHeight) {
+            const header = Math.max(0, document.querySelector(".topbar")?.getBoundingClientRect().bottom || 0);
+            window.scrollBy({top: box.top - header - 12, behavior: "instant"});
+          }
         }
 
         track("tool_completed", {
