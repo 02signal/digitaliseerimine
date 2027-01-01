@@ -268,7 +268,7 @@ const schema = {
                   <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="30" />
                 </div>
               </div>
-              <p class="form-note" id="summary-limit">Kokkuvõttesse mahub 600 märki. Arvesse lähevad ka valikud, väljade nimetused ja viiteinfo. <span id="summary-count"></span></p>
+              <p class="form-note" id="summary-limit">Kokkuvõttesse mahub 600 märki. Arvesse lähevad ka valikud ja väljade nimetused. Sõsarbrändi viite lisame ainult siis, kui see mahub. <span id="summary-count"></span></p>
               <label class="consent">
                 <input type="checkbox" name="consent" required />
                 <span>Nõustun, et Ettevõtluskeskus OÜ kasutab neid andmeid minu päringule vastamiseks.</span>
@@ -358,18 +358,25 @@ const schema = {
         return link ? "Ristviide: " + link[3] : "";
       })();
 
-      const buildSummary = (data) => {
-        return [
+      // A partner link must not take space away from the visitor's own question.
+      const linked = campaignTags.utm_medium === "ristviide";
+      const buildSummary = (data, capacity = false) => {
+        const content = [
           "Tehisaru kord ja register",
           data.phone && `Telefon: ${data.phone}`,
           data.question && `Soov: ${data.question}`,
           data.employees && `Töötajaid: ${data.employees}`,
           data.role && `Roll: ${data.role}`,
           data.tools && `Tööriistad: ${data.tools}`,
-          `Leht: ${PAGE_TAG}`,
-          referral,
-          campaign && `Kampaania: ${campaign}`
+          `Leht: ${PAGE_TAG}`
         ].filter(Boolean).join(" · ");
+        const tag = campaign && `Kampaania: ${campaign}`;
+        const full = [content, referral, tag].filter(Boolean).join(" · ");
+        if (!linked) return full;
+        if (capacity) return content;
+        if (full.length <= summaryLimit) return full;
+        const shorter = [content, tag].filter(Boolean).join(" · ");
+        return shorter.length <= summaryLimit ? shorter : content;
       };
 
       const submitButton = form?.querySelector('button[type="submit"]');
@@ -392,7 +399,7 @@ const schema = {
       });
       const updateCount = (fields) => {
         if (!summaryCount) return;
-        const left = summaryLimit - buildSummary(readData(fields)).length;
+        const left = summaryLimit - buildSummary(readData(fields), true).length;
         summaryCount.textContent = left < 0
           ? `Lühendage teksti vähemalt ${-left} märgi võrra.`
           : `Vabu märke on veel ${left}.`;
