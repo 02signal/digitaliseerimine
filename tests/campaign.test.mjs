@@ -241,9 +241,11 @@ test('uncertain inquiry keeps an exact referral in the attempted request only', 
   }
 });
 
-test('only the nine known link shapes match, including when a reply is lost', async () => {
+test('only the eleven known link shapes match, including when a reply is lost', async () => {
   const links = [
     ['02ai.ee', 'tehisaru-kord', '', '02ai.ee'],
+    ['02ai.ee', 'tehisaru-kord', 'naidis_pdf', '02ai.ee (korra näidis, PDF)'],
+    ['02ai.ee', 'tehisaru-kord', 'naidis_veeb', '02ai.ee (korra näidis, HTML)'],
     ['02ai.ee', 'omanik-kord', '', '02ai.ee (omaniku leht)'],
     ['02ai.ee', 'tegevjuht-kord', '', '02ai.ee (tegevjuhi leht)'],
     ['02ai.ee', 'osakonnajuht-kord', '', '02ai.ee (osakonnajuhi leht)'],

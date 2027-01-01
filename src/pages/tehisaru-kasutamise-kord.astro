@@ -1,4 +1,5 @@
 ---
+import SeoMeta from "../components/SeoMeta.astro";
 import { MIN_FILL_MS, MAX_FILL_MS } from "../../api/subscribe.js";
 import Analytics from "../components/Analytics.astro";
 import InquiryReceipt from "../components/InquiryReceipt.astro";
@@ -99,11 +100,7 @@ const schema = {
       name="description"
       content="Tehisaru (tehisintellekti) kasutamise kord ja tööriistade register 20–100 töötajaga ettevõttele. Töötajad teavad reegleid, valmis kuni 10 tööpäevaga."
     />
-    <link rel="canonical" href={pageUrl} />
-    <meta property="og:title" content={pageName} />
-    <meta property="og:description" content="Kas kliendikirja võib tehisarusse kopeerida? Vaadake näidet. Kord, register ja kaks koolitust maksavad 2 900 € + käibemaks." />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content={pageUrl} />
+    <SeoMeta url={pageUrl} />
     <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />
     <Analytics />
     <style is:global>
@@ -349,6 +346,8 @@ const schema = {
         if (utm_medium !== "ristviide" || new URLSearchParams(window.location.search).size !== (utm_content ? 4 : 3)) return "";
         const link = [
           ["02ai.ee", "tehisaru-kord", "", "02ai.ee"],
+          ["02ai.ee", "tehisaru-kord", "naidis_pdf", "02ai.ee (korra näidis, PDF)"],
+          ["02ai.ee", "tehisaru-kord", "naidis_veeb", "02ai.ee (korra näidis, HTML)"],
           ["02ai.ee", "omanik-kord", "", "02ai.ee (omaniku leht)"],
           ["02ai.ee", "tegevjuht-kord", "", "02ai.ee (tegevjuhi leht)"],
           ["02ai.ee", "osakonnajuht-kord", "", "02ai.ee (osakonnajuhi leht)"],

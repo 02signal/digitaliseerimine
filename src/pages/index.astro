@@ -1,4 +1,5 @@
 ---
+import SeoMeta from "../components/SeoMeta.astro";
 import { MIN_FILL_MS, MAX_FILL_MS } from "../../api/subscribe.js";
 import Analytics from "../components/Analytics.astro";
 import InquiryReceipt from "../components/InquiryReceipt.astro";
@@ -80,16 +81,7 @@ const schema = {
       name="description"
       content="Aitame ettevõtte omanikul leida ühe töö, mida tasub esimesena digitaliseerida: paber, Excel, vana tarkvara, käsitsi sisestamine või aeglane info liikumine."
     />
-    <link rel="canonical" href="https://digitaliseerimine.ee/" />
-    <meta property="og:title" content="Digitaliseerimine.ee | Üks töö ettevõttes lihtsamaks" />
-    <meta
-      property="og:description"
-      content="Kirjeldage üks tüütu käsitöö. Saate 1 tööpäeva jooksul lihtsa omaniku vastuse: mis töö võtta esimesena, mis see võiks olla ja kas toetuse kontroll on mõistlik."
-    />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://digitaliseerimine.ee/" />
-    <meta property="og:image" content="https://digitaliseerimine.ee/hero-digitaliseerimine.png" />
-    <meta name="twitter:card" content="summary_large_image" />
+    <SeoMeta url="https://digitaliseerimine.ee/" />
     <script is:inline type="application/ld+json" set:html={JSON.stringify(schema)} />
     <Analytics />
   </head>
