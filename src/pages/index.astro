@@ -190,22 +190,22 @@ const schema = {
             <div class="tool-fields">
               <label>
                 <span>Mitu korda nädalas seda tehakse?</span>
-                <input type="number" min="1" max="500" value="10" data-manual-input="weeklyCount" />
+                <input type="number" min="1" max="500" placeholder="Näiteks 10" data-manual-input="weeklyCount" />
               </label>
               <label>
                 <span>Mitu minutit üks kord võtab?</span>
-                <input type="number" min="1" max="480" value="15" data-manual-input="minutesPerTask" />
+                <input type="number" min="1" max="480" placeholder="Näiteks 15" data-manual-input="minutesPerTask" />
               </label>
               <label>
                 <span>Kui palju maksab üks töötund?</span>
-                <input type="number" min="5" max="120" value="20" data-manual-input="hourlyCost" />
+                <input type="number" min="5" max="120" placeholder="Näiteks 20" data-manual-input="hourlyCost" />
               </label>
             </div>
             <button class="btn btn-primary" type="button" data-manual-calculate>Arvuta ligikaudne kadu</button>
-            <div class="tool-result" data-manual-result>
+            <div class="tool-result" data-manual-result role="status" aria-live="polite">
               <span class="tag">Näidis</span>
-              <h3>Umbes 11 tundi kuus</h3>
-              <p>See teeb ligikaudu 220 € kuus. Kui töö on tüütu ja kordub iga nädal, tasub see rahulikult üle vaadata.</p>
+              <h3>10 korda nädalas, 15 minutit korraga</h3>
+              <p>Kui tund maksab 20 €, siis kuus kulub ligikaudu 216,50 €. Kui töö on tüütu ja kordub iga nädal, tasub see rahulikult üle vaadata.</p>
             </div>
             <div class="inline-actions">
               <a class="btn btn-light" href="#kontakt" data-track-event="cta_click" data-track-label="manual_cost_contact">Küsin selle töö kohta</a>
@@ -433,6 +433,7 @@ const schema = {
                 <div class="field full">
                   <label for="support">Kas soovite ka toetuse võimaluse kontrolli?</label>
                   <select id="support" name="support">
+                    <option value="">Jätan vahele</option>
                     <option>Jah, kui see võib sobida</option>
                     <option>Praegu mitte, tahan ainult töö korda saada</option>
                     <option>Ei tea</option>
@@ -474,8 +475,7 @@ const schema = {
 
       const numberValue = (name) => {
         const input = document.querySelector(`[data-manual-input="${name}"]`);
-        const value = Number(input?.value || 0);
-        return Number.isFinite(value) ? value : 0;
+        return input?.value && input.validity.valid ? input.valueAsNumber : null;
       };
 
       const classifyManualCost = (monthlyHours, monthlyCost) => {
@@ -485,6 +485,7 @@ const schema = {
       };
 
       costTool?.addEventListener("input", () => {
+        if (resultBox) resultBox.textContent = "Uue tulemuse saamiseks vajutage „Arvuta ligikaudne kadu“.";
         if (costToolStarted) return;
         costToolStarted = true;
         track("tool_start", {
@@ -494,11 +495,19 @@ const schema = {
       });
 
       calculateButton?.addEventListener("click", () => {
-        const weeklyCount = Math.max(1, numberValue("weeklyCount"));
-        const minutesPerTask = Math.max(1, numberValue("minutesPerTask"));
-        const hourlyCost = Math.max(1, numberValue("hourlyCost"));
-        const monthlyHours = Math.round((weeklyCount * minutesPerTask * 4.33) / 60);
-        const monthlyCost = Math.round(monthlyHours * hourlyCost);
+        const weeklyCount = numberValue("weeklyCount");
+        const minutesPerTask = numberValue("minutesPerTask");
+        const hourlyCost = numberValue("hourlyCost");
+        if ([weeklyCount, minutesPerTask, hourlyCost].some(value => !Number.isFinite(value))) {
+          if (resultBox) resultBox.textContent = "Arvutuseks täitke kõik kolm välja. Küsimuse saate saata ka arvutuseta.";
+          const invalid = Array.from(costTool.querySelectorAll("[data-manual-input]")).find(input => !input.value || !input.validity.valid);
+          invalid?.focus();
+          invalid?.reportValidity();
+          return;
+        }
+        const rawHours = weeklyCount * minutesPerTask * 4.33 / 60;
+        const monthlyHours = Math.round(rawHours * 100) / 100;
+        const monthlyCost = Math.round(rawHours * hourlyCost * 100) / 100;
         const resultTier = classifyManualCost(monthlyHours, monthlyCost);
 
         const title = resultTier === "tugev"
@@ -515,15 +524,13 @@ const schema = {
         if (resultBox) {
           resultBox.innerHTML = `
             <span class="tag">${title}</span>
-            <h3>Umbes ${monthlyHours} tundi kuus</h3>
+            <h3>Umbes ${monthlyHours.toLocaleString("et-EE")} tundi kuus</h3>
             <p>Ligikaudne kulu on ${monthlyCost.toLocaleString("et-EE")} € kuus. ${recommendation}</p>
           `;
         }
 
         track("tool_completed", {
           tool_name: "manual_work_cost_calculator",
-          monthly_hours: monthlyHours,
-          monthly_cost: monthlyCost,
           result_tier: resultTier,
           source_site: "digitaliseerimine.ee"
         });
@@ -532,7 +539,6 @@ const schema = {
           track("result_high_intent", {
             tool_name: "manual_work_cost_calculator",
             result_tier: resultTier,
-            monthly_cost: monthlyCost,
             source_site: "digitaliseerimine.ee"
           });
         }
@@ -646,7 +652,7 @@ const schema = {
         track("lead_form_submit_attempt", {
           form_name: "digitaliseerimine_esimene_too",
           company_size: payload.size,
-          support_interest: payload.support
+          ...(payload.support ? { support_interest: payload.support } : {})
         });
 
         const submissionStart = serverStart ?? formLoadedAt;
