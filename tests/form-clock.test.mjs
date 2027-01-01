@@ -62,7 +62,7 @@ test('the same clock sample covers valid, ignored, expired and malformed request
 
 function visit(page, clock, offset, changeHeader) {
   const html = readFileSync(new URL('../dist/' + page + 'index.html', import.meta.url), 'utf8');
-  const script = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(s => s.includes('let formLoadedAt'));
+  const script = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]).filter(s => s.includes('window.createInquiryReceipt =') || s.includes('let formLoadedAt')).join('\n');
   const button = { textContent: 'Saada' }, status = {}, events = [], requests = [], timers = [], listeners = {};
   const fields = { email: 'demo@example.invalid', company: 'Demo', name: 'Demo', role: 'Omanik', consent: 'on',
     employees: '20-49', tools: 'Esimene', problem: 'Esimene' };

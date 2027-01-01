@@ -69,18 +69,25 @@ function visit(path, accesses = [], referrer = '') {
       assert.equal(target.href, href);
       return events.at(-1).params;
     },
-    async submit({ fallback = false, tools = '', question = '', minimal = false } = {}) {
+    async submit({ interrupted = false, tools = '', question = '', minimal = false } = {}) {
       fields.tools = tools;
       fields.question = question;
       if (minimal) { fields.employees = ''; fields.role = ''; }
-      if (fallback) ctx.fetch = async () => { throw new Error('offline'); };
+      if (interrupted) ctx.fetch = async (target, init) => {
+        assert.equal(target, '/api/subscribe');
+        request = JSON.parse(init.body);
+        throw new Error('offline');
+      };
+      runInNewContext(scripts.find(s => s.includes('window.createInquiryReceipt =')), ctx);
       runInNewContext(scripts.find(s => s.includes('const campaignTag')), ctx);
       now += 5000; // the campaign tests use a fully filled form
       await handlers.submit({preventDefault() {}});
-      if (fallback) {
-        assert.equal(window.location.protocol, 'mailto:');
+      if (interrupted) {
+        assert.equal(window.location.href, new URL(path, home).href);
+        assert.equal(button.disabled, true);
+        assert.match(status.textContent, /ei saanud kinnitada/);
         assert.ok(!events.some(e => e.eventName === 'lead_form_submit'));
-        return window.location.searchParams.get('body');
+        return request.request_summary;
       }
       assert.equal(request.kind, 'b2b_inquiry');
       assert.equal(events.at(-1).eventName, 'lead_form_submit');
@@ -224,17 +231,17 @@ test('missing, unrelated, duplicate or additional tags never imply a known refer
   }
 });
 
-test('the offline email draft retains a known link and the inquiry but never copies an unknown source', async () => {
+test('uncertain inquiry keeps an exact referral in the attempted request only', async () => {
   for (const host of ['02ai.ee', 'tehisarukoolitus.ee', 'unknown.example']) {
     const page = visit(offer + '?utm_medium=ristviide&utm_campaign=tehisaru-kord&utm_source=' + host);
-    const draft = await page.submit({ fallback: true, tools: 'Proov' });
-    assert.match(draft, /Tööriistad: Proov/);
-    if (host === 'unknown.example') assert.doesNotMatch(draft, /Ristviide:|unknown.example/);
-    else assert.ok(draft.endsWith('Ristviide: ' + host));
+    const attempted = await page.submit({ interrupted: true, tools: 'Proov' });
+    assert.match(attempted, /Tööriistad: Proov/);
+    if (host === 'unknown.example') assert.doesNotMatch(attempted, /Ristviide:|unknown.example/);
+    else assert.ok(attempted.split(' · ').includes('Ristviide: ' + host));
   }
 });
 
-test('only the nine known link shapes match, including in an email draft', async () => {
+test('only the nine known link shapes match, including when a reply is lost', async () => {
   const links = [
     ['02ai.ee', 'tehisaru-kord', '', '02ai.ee'],
     ['02ai.ee', 'omanik-kord', '', '02ai.ee (omaniku leht)'],
@@ -251,14 +258,14 @@ test('only the nine known link shapes match, including in an email draft', async
     const tags = new URLSearchParams({ utm_medium: 'ristviide', utm_source: host, utm_campaign: campaign });
     if (content) tags.set('utm_content', content);
     const expected = links.find(([h, c, t]) => h === host && c === campaign && t === content)?.[3];
-    for (const fallback of [false, true]) {
+    for (const interrupted of [false, true]) {
       const entry = visit(offer + '?' + tags);
-      const body = await entry.submit({ fallback, tools: 'Proov', question: 'PRIVAATNE küsimus?' });
+      const body = await entry.submit({ interrupted, tools: 'Proov', question: 'PRIVAATNE küsimus?' });
       assert.ok(body.includes('Soov: PRIVAATNE küsimus?'));
       assert.ok(body.indexOf('Soov:') < body.indexOf('Tööriistad:'));
       assert.doesNotMatch(JSON.stringify(entry.events), /PRIVAATNE/);
       assert.match(body, /Tööriistad: Proov/);
-      if (!fallback) assert.ok(body.endsWith('Kampaania: ' + campaign));
+      assert.ok(body.endsWith('Kampaania: ' + campaign));
       const labels = body.split(/ · |\n/).filter(s => s.startsWith('Ristviide:'));
       assert.deepEqual(labels, expected ? ['Ristviide: ' + expected] : [], String(tags));
     }
@@ -271,7 +278,7 @@ test('only the nine known link shapes match, including in an email draft', async
 });
 
 test('an optional question, company size and role are never invented or sent to analytics', async () => {
-  for (const fallback of [false, true]) {
+  for (const interrupted of [false, true]) {
     const page = visit(offer);
     const form = page.html.match(/<form[^>]*id="lead-form"[^>]*>([\s\S]*?)<\/form>/)[1];
     for (const key of ['question', 'role', 'employees', 'tools']) {
@@ -282,7 +289,7 @@ test('an optional question, company size and role are never invented or sent to 
     assert.ok(form.indexOf('name="question"') < form.indexOf('name="tools"'));
     assert.match(form, /aria-describedby="question-help summary-limit"/);
     assert.match(form, /id="summary-limit">[^<]*600/);
-    const body = await page.submit({ fallback, minimal: true });
+    const body = await page.submit({ interrupted, minimal: true });
     assert.doesNotMatch(body, /Soov:|Töötajaid:|Roll:/);
     assert.doesNotMatch(JSON.stringify(page.events), /company_size/);
   }

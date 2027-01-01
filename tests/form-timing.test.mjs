@@ -7,7 +7,7 @@ import { MIN_FILL_MS } from '../api/subscribe.js';
 function visit(page) {
   const html = readFileSync(new URL('../dist/' + page + 'index.html', import.meta.url), 'utf8');
   const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
-    .map(m => m[1]).find(s => s.includes('let formLoadedAt'));
+    .map(m => m[1]).filter(s => s.includes('window.createInquiryReceipt =') || s.includes('let formLoadedAt')).join('\n');
   assert.ok(script);
   assert.match(html, /id="form-status"[^>]*aria-live="polite"/);
   const fields = { email: 'test@example.invalid', name: 'Test', company: 'Test', consent: 'on', role: 'Test', size: '20', employees: '20' };
